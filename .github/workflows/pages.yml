@@ -1,0 +1,55 @@
+name: pages
+
+# ============================================================================
+# 零号热搜（ZoneHot）· 前端发布到 GitHub Pages
+# 文号：【ZONE O2026 第13号】
+#
+# 为什么需要这个文件：
+#   GitHub Pages 的「Deploy from a branch」只允许选仓库根目录 `/` 或 `/docs`，
+#   不能直接发布 `/web`。为了保持 web/ 独立、又不把整个仓库（含 data/ 归档）
+#   当静态站发布，这里用官方 Pages Actions 只上传 web/ 目录。
+#
+# 触发条件里加了 paths 过滤：采集任务每 2 小时会往 data/ 提交一次，
+# 那些提交不应该触发前端重新发布。
+# ============================================================================
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 发布任务不需要排队执行，新的覆盖旧的即可
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 配置 Pages
+        uses: actions/configure-pages@v5
+
+      - name: 打包 web/ 为静态站点
+        uses: actions/upload-pages-artifact@v3
+        with:
+          # 只发布前端目录，源码与归档都不进站点
+          path: web
+
+      - name: 部署
+        id: deployment
+        uses: actions/deploy-pages@v4
