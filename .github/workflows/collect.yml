@@ -1,0 +1,193 @@
+name: collect
+
+# ============================================================================
+# 零号热搜（ZoneHot）· 每 2 小时自动采集
+# 文号：【ZONE O2026 第13号】 规格：TECH 第 9 节 · WBS T6.1-T6.4
+#
+# 时区换算：cron 用 UTC。`0 */2 * * *` = UTC 00/02/…/22 点，
+# 换算成北京时间是 08/10/…/06(+1)，即**北京时间的 12 个偶数整点**。
+# 采集端的 round_key 取「计划槽位」（向下取整到 2 小时）而不是实际运行时刻，
+# 所以 GitHub 定时任务常见的 5-30 分钟延迟不会把目录或批次写歪（Q3）。
+#
+# 可靠性说明：
+#   * schedule 不保证准点，偶尔整轮跳过；下一轮会照常补上，数据连续；
+#   * 同一槽位被重复触发时，batches.round_key 的唯一约束会拦住写库，
+#     归档只覆盖同名文件，不会产生重复目录；
+#   * concurrency 串行化，避免上一轮没跑完就被下一轮覆盖。
+# ============================================================================
+
+on:
+  schedule:
+    # 每 2 小时（UTC）→ 北京偶数整点
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: '只跑指定平台，逗号分隔（如 weibo,douyin），留空=全部'
+        required: false
+        default: ''
+      limit:
+        description: '每平台最多取几条，留空=按 platforms.max_items'
+        required: false
+        default: ''
+      dry_run:
+        description: '演练：只采集+合并，不写 D1、不归档、不提交'
+        type: boolean
+        default: false
+
+# 同一时间只允许一轮在跑（cancel-in-progress: false = 排队而不是互相打断）
+concurrency:
+  group: zonehot-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: 采集一轮
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # 需要 push 归档，必须显式声明写权限；GITHUB_TOKEN 默认只读
+    permissions:
+      contents: write
+    env:
+      TZ: Asia/Shanghai
+      PYTHONUNBUFFERED: '1'   # 日志实时输出，方便在 Actions 页面看进度
+
+    steps:
+      # ---------------------------------------------------------------- a
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          # 归档按 180MB/年增长，浅克隆即可；commit/push 不需要历史
+          fetch-depth: 1
+
+      # ---------------------------------------------------------------- b
+      - name: 安装 Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # ---------------------------------------------------------------- c
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          # requests：采集；jieba：关键词；cryptography：Fernet
+          python -m pip install --no-input "requests>=2.31" "jieba>=0.42.1" "cryptography>=42"
+
+      # ---------------------------------------------------------------- d-0
+      - name: 校验 Secrets / Variables
+        env:
+          D1_ACCOUNT_ID: ${{ secrets.D1_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          D1_API_TOKEN: ${{ secrets.D1_API_TOKEN }}
+          FERNET_KEY: ${{ secrets.FERNET_KEY }}
+          DAILYHOT_BASE: ${{ vars.DAILYHOT_BASE }}
+        run: |
+          missing=0
+          for name in D1_ACCOUNT_ID D1_DATABASE_ID D1_API_TOKEN FERNET_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::缺少 Secret：${name}（Settings → Secrets and variables → Actions）"
+              missing=1
+            fi
+          done
+          # 缺镜像不会让整轮失败，只会丢掉 8 个 DailyHotApi 平台，因此只告警
+          if [ -z "${DAILYHOT_BASE}" ]; then
+            echo "::warning::DAILYHOT_BASE 为空，8 个 DailyHotApi 平台本轮将失败"
+          fi
+          exit "${missing}"
+
+      # ---------------------------------------------------------------- d
+      - name: 采集 → 合并 → 写 D1 → 加密归档
+        env:
+          D1_ACCOUNT_ID: ${{ secrets.D1_ACCOUNT_ID }}
+          D1_DATABASE_ID: ${{ secrets.D1_DATABASE_ID }}
+          D1_API_TOKEN: ${{ secrets.D1_API_TOKEN }}
+          FERNET_KEY: ${{ secrets.FERNET_KEY }}
+          DAILYHOT_BASE: ${{ vars.DAILYHOT_BASE }}
+          # 手动触发参数经环境变量传递，避免把输入直接拼进 shell（注入风险）
+          INPUT_PLATFORMS: ${{ inputs.platforms }}
+          INPUT_LIMIT: ${{ inputs.limit }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          args=(--json-out "${RUNNER_TEMP}/round.json")
+          if [ -n "${INPUT_PLATFORMS}" ]; then
+            args+=(--platforms "${INPUT_PLATFORMS}")
+          fi
+          if [ -n "${INPUT_LIMIT}" ]; then
+            args+=(--limit "${INPUT_LIMIT}")
+          fi
+          if [ "${INPUT_DRY_RUN}" = "true" ]; then
+            args+=(--dry-run)
+          fi
+          # pipefail + tee：既保留完整日志，又不吞掉 python 的退出码
+          python -m collector.main "${args[@]}" 2>&1 | tee "${RUNNER_TEMP}/collect.log"
+
+      # ---------------------------------------------------------------- d-1
+      - name: 上传本轮结果（排查用，7 天）
+        # 失败也要上传：否则最难查的那一轮反而没有数据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: round-${{ github.run_id }}
+          path: ${{ runner.temp }}/round.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+      # ---------------------------------------------------------------- d-2
+      - name: 写入运行摘要
+        if: always()
+        run: |
+          LOG="${RUNNER_TEMP}/collect.log"
+          if [ ! -f "${LOG}" ]; then
+            echo "### 零号热搜采集" >> "${GITHUB_STEP_SUMMARY}"
+            echo "" >> "${GITHUB_STEP_SUMMARY}"
+            echo "本轮没有产生采集日志（前置步骤失败）" >> "${GITHUB_STEP_SUMMARY}"
+            exit 0
+          fi
+
+          LINE="$(grep -E '成功 [0-9]+/[0-9]+' "${LOG}" | head -1 || true)"
+          {
+            echo "### 零号热搜采集"
+            echo ""
+            echo "\`${LINE:-（未解析到统计行）}\`"
+            echo ""
+            grep -E '^已写入 D1|^已归档|^未写库|^未归档|^错误日志' "${LOG}" || true
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+          # M1 验收门槛：24 小时内每轮至少 11 个平台，低于门槛只告警不阻断
+          OK="$(echo "${LINE}" | sed -n 's/.*成功 \([0-9]*\)\/\([0-9]*\).*/\1/p')"
+          TOTAL="$(echo "${LINE}" | sed -n 's/.*成功 \([0-9]*\)\/\([0-9]*\).*/\2/p')"
+          if [ -n "${OK}" ] && [ -n "${TOTAL}" ] && [ "${OK}" -lt 11 ]; then
+            echo "::warning::本轮成功平台 ${OK}/${TOTAL}，低于 M1 验收门槛 11"
+          fi
+
+      # ---------------------------------------------------------------- e
+      - name: 提交加密归档
+        # 采集或写库失败时也要提交：归档是独立产物，已经写出来的数据不该丢
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add data/
+          if git diff --cached --quiet; then
+            echo "本轮没有归档变更，跳过 commit"
+            exit 0
+          fi
+
+          git commit -m "data: auto update"
+
+          # 极小概率与所有者的手动提交撞车：拉取后重试，最多 3 次
+          for attempt in 1 2 3; do
+            if git push; then
+              echo "归档已推送（第 ${attempt} 次尝试）"
+              exit 0
+            fi
+            echo "推送失败（第 ${attempt} 次），尝试同步远端后重试"
+            git pull --rebase --autostash || true
+            sleep 5
+          done
+
+          echo "::error::归档推送失败，请检查仓库权限或分支保护规则"
+          exit 1
