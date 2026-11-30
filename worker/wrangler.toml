@@ -1,0 +1,33 @@
+# 零号热搜（ZoneHot）· 只读 API Worker 的部署描述
+# 文号：【ZONE O2026 第13号】
+#
+# 说明：本轮是「纯网页端」部署，控制台建 Worker 时并不读取这个文件，
+# 里面的绑定与变量需要在 Dashboard 里手工加一遍（见 worker/README 或对话里的步骤）。
+# 这个文件是给以后用 wrangler CLI / GitHub Actions 自动部署时用的，
+# 两者配置一致，避免以后迁移时对不上。
+#
+# 用 CLI 部署（可选，现在不需要）：
+#   npx wrangler deploy --config worker/wrangler.toml
+#   npx wrangler secret put ...（本 Worker 不需要任何 Token）
+
+name = "zonehot-api"
+main = "src/index.js"
+compatibility_date = "2026-11-30"
+
+# ---------------------------------------------------------------------------
+# D1 绑定
+# 变量名必须是 DB —— 代码里读的是 env.DB，改名会直接 500（d1_binding_missing）。
+# database_id 请到 Cloudflare → D1 → zonehot-db → 概览页复制（不是名字）。
+# ---------------------------------------------------------------------------
+[[d1_databases]]
+binding = "DB"
+database_name = "zonehot-db"
+database_id = "REPLACE_WITH_YOUR_DATABASE_ID"
+
+# ---------------------------------------------------------------------------
+# 环境变量（明文，不含任何密钥）
+# ALLOWED_ORIGINS：CORS 白名单，逗号分隔。Origin 只含协议+域名+端口，
+# 不含路径，所以 GitHub Pages 的项目页写 https://<用户名>.github.io 即可。
+# ---------------------------------------------------------------------------
+[vars]
+ALLOWED_ORIGINS = "https://YOUR_GITHUB_NAME.github.io"
