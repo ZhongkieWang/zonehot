@@ -1,0 +1,466 @@
+{
+  "ok": 1,
+  "data": {
+    "realtime": [
+      {
+        "flag": 0,
+        "realpos": 1,
+        "label_name": "",
+        "word": "今年是暖冬前冬冷后冬暖",
+        "word_scheme": "#今年是暖冬前冬冷后冬暖#",
+        "num": 1099109,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 2,
+        "label_name": "",
+        "word": "巴基斯坦航天员出舱了",
+        "word_scheme": "#巴基斯坦航天员出舱了#",
+        "num": 801223,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 3,
+        "label_name": "",
+        "word": "神舟二十三号返回全记录",
+        "word_scheme": "#神舟二十三号返回全记录#",
+        "num": 648861,
+        "topic_flag": 1
+      },
+      {
+        "flag": null,
+        "realpos": null,
+        "label_name": null,
+        "word": "微博篮球之夜全阵容官宣",
+        "word_scheme": null,
+        "num": 644213,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 4,
+        "label_name": "新",
+        "word": "伊能静 我谁也不站",
+        "word_scheme": "伊能静 我谁也不站",
+        "num": 638755,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 5,
+        "label_name": "",
+        "word": "马斯克怒不可遏",
+        "word_scheme": "#马斯克怒不可遏#",
+        "num": 445189,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 6,
+        "label_name": "",
+        "word": "白小纯 青稚",
+        "word_scheme": "白小纯 青稚",
+        "num": 439710,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 7,
+        "label_name": "新",
+        "word": "金正恩将访华",
+        "word_scheme": "#金正恩将访华#",
+        "num": 404748,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 8,
+        "label_name": "新",
+        "word": "神23回地球3名宇航员首餐吃什么",
+        "word_scheme": "#神23回地球3名宇航员首餐吃什么#",
+        "num": 397232,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 9,
+        "label_name": "",
+        "word": "黄金涨破3700美元大关",
+        "word_scheme": "#黄金涨破3700美元大关#",
+        "num": 391867,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 10,
+        "label_name": "",
+        "word": "赵继伟回应中国男篮不敌黎巴嫩",
+        "word_scheme": "#赵继伟回应中国男篮不敌黎巴嫩#",
+        "num": 386625,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 11,
+        "label_name": "新",
+        "word": "女儿拒绝顺路看外公",
+        "word_scheme": "女儿拒绝顺路看外公",
+        "num": 375657,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 12,
+        "label_name": "新",
+        "word": "何洁说艺人赚钱并不多",
+        "word_scheme": "#何洁说艺人赚钱并不多#",
+        "num": 363344,
+        "topic_flag": 1
+      },
+      {
+        "flag": 16,
+        "realpos": 13,
+        "label_name": "沸",
+        "word": "段宜恩手写信宣布结婚",
+        "word_scheme": "段宜恩手写信宣布结婚",
+        "num": 358167,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 14,
+        "label_name": "新",
+        "word": "娜然 霍启山",
+        "word_scheme": "娜然 霍启山",
+        "num": 346331,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 15,
+        "label_name": "",
+        "word": "大叔谎称在跑车实际刷抖音",
+        "word_scheme": "大叔谎称在跑车实际刷抖音",
+        "num": 342069,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 16,
+        "label_name": "新",
+        "word": "长崎篡改南京大屠杀表述",
+        "word_scheme": "#长崎篡改南京大屠杀表述#",
+        "num": 329989,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 17,
+        "label_name": "新",
+        "word": "A股",
+        "word_scheme": "A股",
+        "num": 327009,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 18,
+        "label_name": "新",
+        "word": "段宜恩的信疑似25年写的",
+        "word_scheme": "#段宜恩的信疑似25年写的#",
+        "num": 294588,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 19,
+        "label_name": "新",
+        "word": "成毅演技",
+        "word_scheme": "成毅演技",
+        "num": 293901,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 20,
+        "label_name": "",
+        "word": "机器人万亿大市场要来了",
+        "word_scheme": "#机器人万亿大市场要来了#",
+        "num": 293489,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 21,
+        "label_name": "新",
+        "word": "长期喝白开水与长期喝茶的身体差别",
+        "word_scheme": "#长期喝白开水与长期喝茶的身体差别#",
+        "num": 292245,
+        "topic_flag": 1
+      },
+      {
+        "flag": 2,
+        "realpos": 22,
+        "label_name": "热",
+        "word": "厉娜和何洁谁在说谎",
+        "word_scheme": "厉娜和何洁谁在说谎",
+        "num": 291219,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 23,
+        "label_name": "新",
+        "word": "长期喝茶与长期喝白开水哪个更好",
+        "word_scheme": "#长期喝茶与长期喝白开水哪个更好#",
+        "num": 289546,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 24,
+        "label_name": "新",
+        "word": "冬天洗澡早上洗还是晚上洗",
+        "word_scheme": "冬天洗澡早上洗还是晚上洗",
+        "num": 288457,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 25,
+        "label_name": "",
+        "word": "巴航天员出舱后自己拉上拉链保暖",
+        "word_scheme": "#巴航天员出舱后自己拉上拉链保暖#",
+        "num": 288089,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 26,
+        "label_name": "新",
+        "word": "一组数据看我国户外运动持续升温",
+        "word_scheme": "#一组数据看我国户外运动持续升温#",
+        "num": 286718,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 27,
+        "label_name": "新",
+        "word": "黄金",
+        "word_scheme": "黄金",
+        "num": 286370,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 28,
+        "label_name": "",
+        "word": "薛仁雅会不会太自然了点",
+        "word_scheme": "薛仁雅会不会太自然了点",
+        "num": 267947,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 29,
+        "label_name": "",
+        "word": "中国男篮致歉",
+        "word_scheme": "#中国男篮致歉#",
+        "num": 218431,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 30,
+        "label_name": "新",
+        "word": "蔡徐坤 那子异不就吃醋了吗",
+        "word_scheme": "蔡徐坤 那子异不就吃醋了吗",
+        "num": 206575,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 31,
+        "label_name": "",
+        "word": "Lisa伴舞拍Lisa屁股",
+        "word_scheme": "#Lisa伴舞拍Lisa屁股#",
+        "num": 206328,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 32,
+        "label_name": "新",
+        "word": "越南军警直播带货",
+        "word_scheme": "越南军警直播带货",
+        "num": 205633,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 33,
+        "label_name": "新",
+        "word": "行程图",
+        "word_scheme": "行程图",
+        "num": 204681,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 34,
+        "label_name": "",
+        "word": "杨超越董思成 二搭",
+        "word_scheme": "杨超越董思成 二搭",
+        "num": 203613,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 35,
+        "label_name": "新",
+        "word": "中国单次在轨时间最长女航天员",
+        "word_scheme": "中国单次在轨时间最长女航天员",
+        "num": 203607,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 36,
+        "label_name": "",
+        "word": "柯淳首部男主长剧",
+        "word_scheme": "#柯淳首部男主长剧#",
+        "num": 190023,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 37,
+        "label_name": "",
+        "word": "王子璇也不敢保证每次卷出来一样吧",
+        "word_scheme": "#王子璇也不敢保证每次卷出来一样吧#",
+        "num": 187328,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 38,
+        "label_name": "新",
+        "word": "许嵩冯禧吃早餐特意让冯禧坐沙发",
+        "word_scheme": "#许嵩冯禧吃早餐特意让冯禧坐沙发#",
+        "num": 174347,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 39,
+        "label_name": "",
+        "word": "少参与别人狼狈不堪的时候",
+        "word_scheme": "少参与别人狼狈不堪的时候",
+        "num": 157691,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 40,
+        "label_name": "",
+        "word": "神23返回火流星轨迹太帅了",
+        "word_scheme": "#神23返回火流星轨迹太帅了#",
+        "num": 156868,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 41,
+        "label_name": "新",
+        "word": "两京十五日结局真的很神",
+        "word_scheme": "两京十五日结局真的很神",
+        "num": 155781,
+        "topic_flag": 0
+      },
+      {
+        "flag": 0,
+        "realpos": 42,
+        "label_name": "",
+        "word": "花2800万元建饮水工程却没水喝",
+        "word_scheme": "#花2800万元建饮水工程却没水喝#",
+        "num": 152705,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 43,
+        "label_name": "",
+        "word": "张镇麟错失绝杀空接",
+        "word_scheme": "#张镇麟错失绝杀空接#",
+        "num": 152062,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 44,
+        "label_name": "",
+        "word": "李在明登山鞋底开裂脱落画面",
+        "word_scheme": "#李在明登山鞋底开裂脱落画面#",
+        "num": 147171,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 45,
+        "label_name": "",
+        "word": "上海偶遇肖战",
+        "word_scheme": "#上海偶遇肖战#",
+        "num": 144466,
+        "topic_flag": 1
+      },
+      {
+        "flag": 0,
+        "realpos": 46,
+        "label_name": "",
+        "word": "苏群谈中国男篮不敌黎巴嫩",
+        "word_scheme": "#苏群谈中国男篮不敌黎巴嫩#",
+        "num": 143042,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 47,
+        "label_name": "新",
+        "word": "金饰克价涨破1100元",
+        "word_scheme": "#金饰克价涨破1100元#",
+        "num": 140527,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 48,
+        "label_name": "新",
+        "word": "只看症状能分辨甲流和乙流吗",
+        "word_scheme": "#只看症状能分辨甲流和乙流吗#",
+        "num": 139367,
+        "topic_flag": 1
+      },
+      {
+        "flag": 1,
+        "realpos": 49,
+        "label_name": "新",
+        "word": "青稚白小纯沙漠否认火锅承认",
+        "word_scheme": "青稚白小纯沙漠否认火锅承认",
+        "num": 139352,
+        "topic_flag": 0
+      },
+      {
+        "flag": 1,
+        "realpos": 50,
+        "label_name": "新",
+        "word": "红果AI短剧长生无忌强推",
+        "word_scheme": "红果AI短剧长生无忌强推",
+        "num": 134255,
+        "topic_flag": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "code": 0,
+  "message": "OK",
+  "ttl": 1,
+  "data": {
+    "trending": {
+      "title": "bilibili热搜",
+      "list": [
+        {
+          "keyword": "神舟二十三号飞船成功着陆",
+          "show_name": "神舟二十三号飞船成功着陆",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 1245782
+        },
+        {
+          "keyword": "金正恩将访华",
+          "show_name": "金正恩将访华",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 1142920
+        },
+        {
+          "keyword": "阿森纳2-2两度追平曼城",
+          "show_name": "阿森纳2-2两度追平曼城",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 946738
+        },
+        {
+          "keyword": "中国男篮100-101憾负黎巴嫩",
+          "show_name": "中国男篮100-101憾负黎巴嫩",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 625480
+        },
+        {
+          "keyword": "中巴联合太空实验蓝藻样品回家",
+          "show_name": "中巴联合太空实验蓝藻样品回家",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 594405
+        },
+        {
+          "keyword": "许飞厉娜对谈为何双双崩溃",
+          "show_name": "许飞厉娜对谈为何双双崩溃",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 346185
+        },
+        {
+          "keyword": "提出黎曼猜想的黎曼啥来头",
+          "show_name": "提出黎曼猜想的黎曼啥来头",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 340166
+        },
+        {
+          "keyword": "陶哲轩对AI证明数学最新表态",
+          "show_name": "陶哲轩对AI证明数学最新表态",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 285444
+        },
+        {
+          "keyword": "拉菲尼亚帽子戏法助巴萨大胜",
+          "show_name": "拉菲尼亚帽子戏法助巴萨大胜",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 281236
+        },
+        {
+          "keyword": "AI为何要死磕数学难题",
+          "show_name": "AI为何要死磕数学难题",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233127
+        },
+        {
+          "keyword": "我国成功发射一箭四星",
+          "show_name": "我国成功发射一箭四星",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233126
+        },
+        {
+          "keyword": "咕嘎菲比doro穿越到影之刃零",
+          "show_name": "咕嘎菲比doro穿越到影之刃零",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233124
+        },
+        {
+          "keyword": "绝区零挽昼EP",
+          "show_name": "绝区零挽昼EP",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233123
+        },
+        {
+          "keyword": "秦牧陷神舟空间禁制",
+          "show_name": "秦牧陷神舟空间禁制",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233122
+        },
+        {
+          "keyword": "影之刃零PVP武林大会",
+          "show_name": "影之刃零PVP武林大会",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233121
+        },
+        {
+          "keyword": "特朗普为何不反腐还卖特赦",
+          "show_name": "特朗普为何不反腐还卖特赦",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233120
+        },
+        {
+          "keyword": "韩国连曝考试AI作弊事件",
+          "show_name": "韩国连曝考试AI作弊事件",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233119
+        },
+        {
+          "keyword": "米哈游新作是什么样的游戏",
+          "show_name": "米哈游新作是什么样的游戏",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233118
+        },
+        {
+          "keyword": "AI大模型算法对抗大赛",
+          "show_name": "AI大模型算法对抗大赛",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233117
+        },
+        {
+          "keyword": "画地为牢为何让观众自发站队",
+          "show_name": "画地为牢为何让观众自发站队",
+          "icon": "",
+          "uri": "",
+          "goto": "",
+          "heat_score": 233117
+        }
+      ]
+    }
+  }
+}

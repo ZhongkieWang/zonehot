@@ -1,0 +1,307 @@
+{
+  "status_code": 0,
+  "data": {
+    "word_list": [
+      {
+        "word": "金正恩将访华",
+        "hot_value": 12113662,
+        "position": 1,
+        "word_type": 1
+      },
+      {
+        "word": "巴基斯坦航天员顺利出舱",
+        "hot_value": 12111388,
+        "position": 2,
+        "word_type": 1
+      },
+      {
+        "word": "长征六号丙遥三运载火箭发射成功",
+        "hot_value": 11627790,
+        "position": 3,
+        "word_type": 1
+      },
+      {
+        "word": "中国男篮加时不敌黎巴嫩",
+        "hot_value": 11551810,
+        "position": 4,
+        "word_type": 1
+      },
+      {
+        "word": "中国男篮致歉",
+        "hot_value": 10953364,
+        "position": 5,
+        "word_type": 1
+      },
+      {
+        "word": "神舟二十三号返回任务圆满成功",
+        "hot_value": 10795881,
+        "position": 6,
+        "word_type": 1
+      },
+      {
+        "word": "神舟二十三号返回全记录",
+        "hot_value": 9617287,
+        "position": 7,
+        "word_type": 1
+      },
+      {
+        "word": "贾冰冷面复刻",
+        "hot_value": 9484332,
+        "position": 8,
+        "word_type": 1
+      },
+      {
+        "word": "巴彦淖尔鲜辣酱火出圈",
+        "hot_value": 9290443,
+        "position": 9,
+        "word_type": 1
+      },
+      {
+        "word": "阿森纳2:2曼城",
+        "hot_value": 9212327,
+        "position": 10,
+        "word_type": 1
+      },
+      {
+        "word": "马刺大胜凯尔特人",
+        "hot_value": 9125105,
+        "position": 11,
+        "word_type": 1
+      },
+      {
+        "word": "安东内利夺F1卡塔尔站冠军",
+        "hot_value": 8894609,
+        "position": 12,
+        "word_type": 1
+      },
+      {
+        "word": "“氨糖”是治关节炎“神药”吗",
+        "hot_value": 8728069,
+        "position": 13,
+        "word_type": 1
+      },
+      {
+        "word": "王楚钦孙颖莎2:1胜印度组合",
+        "hot_value": 8427127,
+        "position": 14,
+        "word_type": 1
+      },
+      {
+        "word": "摄影师拍到神舟返回绝美画面",
+        "hot_value": 8086608,
+        "position": 15,
+        "word_type": 1
+      },
+      {
+        "word": "比玩捏捏更过瘾的是自己做捏捏",
+        "hot_value": 7862332,
+        "position": 16,
+        "word_type": 1
+      },
+      {
+        "word": "无声的回响大结局",
+        "hot_value": 7822147,
+        "position": 17,
+        "word_type": 1
+      },
+      {
+        "word": "感受都市御姐风穿搭",
+        "hot_value": 7818466,
+        "position": 18,
+        "word_type": 1
+      },
+      {
+        "word": "广东连无人机表演都是烧鹅",
+        "hot_value": 7774955,
+        "position": 19,
+        "word_type": 1
+      },
+      {
+        "word": "上天安排的最大嘛",
+        "hot_value": 7741220,
+        "position": 20,
+        "word_type": 1
+      },
+      {
+        "word": "覆面系双人穿搭申请出战",
+        "hot_value": 7725720,
+        "position": 21,
+        "word_type": 1
+      },
+      {
+        "word": "秋冬基础款搭配公式",
+        "hot_value": 7723432,
+        "position": 22,
+        "word_type": 1
+      },
+      {
+        "word": "李一桐越央央神女降临",
+        "hot_value": 7722333,
+        "position": 23,
+        "word_type": 1
+      },
+      {
+        "word": "科莫3:0尤文图斯",
+        "hot_value": 7714407,
+        "position": 24,
+        "word_type": 1
+      },
+      {
+        "word": "做饭好吃的人做人都不错",
+        "hot_value": 7713548,
+        "position": 25,
+        "word_type": 1
+      },
+      {
+        "word": "Baby Baby你知道吗",
+        "hot_value": 7713488,
+        "position": 26,
+        "word_type": 1
+      },
+      {
+        "word": "第一视角沉浸式参加婚礼",
+        "hot_value": 7707572,
+        "position": 27,
+        "word_type": 1
+      },
+      {
+        "word": "迷核舞高燃版",
+        "hot_value": 7705802,
+        "position": 28,
+        "word_type": 1
+      },
+      {
+        "word": "秋冬温柔紫色系穿搭",
+        "hot_value": 7703611,
+        "position": 29,
+        "word_type": 1
+      },
+      {
+        "word": "出发团都在看的黄景瑜神图",
+        "hot_value": 7694208,
+        "position": 30,
+        "word_type": 1
+      },
+      {
+        "word": "天赐杯表演赛太有活了",
+        "hot_value": 7688599,
+        "position": 31,
+        "word_type": 1
+      },
+      {
+        "word": "出发团各家工作室都在卷神图",
+        "hot_value": 7688439,
+        "position": 32,
+        "word_type": 1
+      },
+      {
+        "word": "阿图什杯阿克苏益民队夺冠",
+        "hot_value": 7681043,
+        "position": 33,
+        "word_type": 1
+      },
+      {
+        "word": "aespa翻跳恋爱的条件",
+        "hot_value": 7672950,
+        "position": 34,
+        "word_type": 1
+      },
+      {
+        "word": "谁的宿舍还没两只鸵鸟了",
+        "hot_value": 7671437,
+        "position": 35,
+        "word_type": 1
+      },
+      {
+        "word": "张智霖深圳演唱会",
+        "hot_value": 7666116,
+        "position": 36,
+        "word_type": 1
+      },
+      {
+        "word": "东北人上了火车就开席",
+        "hot_value": 7661584,
+        "position": 37,
+        "word_type": 1
+      },
+      {
+        "word": "向鹏黄友政确认加盟德甲联赛",
+        "hot_value": 7661029,
+        "position": 38,
+        "word_type": 1
+      },
+      {
+        "word": "同学你成人礼穿什么",
+        "hot_value": 7645007,
+        "position": 39,
+        "word_type": 1
+      },
+      {
+        "word": "请接收陈奕恒陈浚铭的表白",
+        "hot_value": 7644039,
+        "position": 40,
+        "word_type": 1
+      },
+      {
+        "word": "两京十五日热度破万",
+        "hot_value": 7643798,
+        "position": 41,
+        "word_type": 1
+      },
+      {
+        "word": "和伍六七一起守护小鸡岛",
+        "hot_value": 7640727,
+        "position": 42,
+        "word_type": 1
+      },
+      {
+        "word": "懂事的朋友已备好超长长长红包",
+        "hot_value": 7638008,
+        "position": 43,
+        "word_type": 1
+      },
+      {
+        "word": "谁不想接姜月初飞升事业运",
+        "hot_value": 7636648,
+        "position": 44,
+        "word_type": 1
+      },
+      {
+        "word": "沉浸式吃巧克力",
+        "hot_value": 7635117,
+        "position": 45,
+        "word_type": 1
+      },
+      {
+        "word": "跟着恩利逛吃沈阳找回童年记忆",
+        "hot_value": 7633921,
+        "position": 46,
+        "word_type": 1
+      },
+      {
+        "word": "穿成蓝色妖姬去见蔡徐坤",
+        "hot_value": 7633777,
+        "position": 47,
+        "word_type": 1
+      },
+      {
+        "word": "韩振 我家门口开了一朵茉莉",
+        "hot_value": 7632200,
+        "position": 48,
+        "word_type": 1
+      },
+      {
+        "word": "两京十五日破万福利",
+        "hot_value": 7629849,
+        "position": 49,
+        "word_type": 1
+      },
+      {
+        "word": "熊出没新海报藏悬念",
+        "hot_value": 7627918,
+        "position": 50,
+        "word_type": 1
+      }
+    ]
+  }
+}
