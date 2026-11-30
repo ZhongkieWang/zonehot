@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>零号热搜 ZoneHot</title>
+  <meta name="description" content="零号热搜 ZoneHot：每 2 小时聚合全网 13 个平台热榜，生成跨平台综合榜。">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e23b3b'/%3E%3Ctext x='16' y='23' font-size='19' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23fff'%3E0%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1 class="brand">
+        <span class="brand-mark" aria-hidden="true">0</span>
+        <span class="brand-text">零号热搜<span class="brand-en">ZoneHot</span></span>
+      </h1>
+
+      <div class="controls">
+        <label class="control">
+          <span class="control-label">日期</span>
+          <input id="datePicker" class="date-input" type="date" aria-label="选择日期">
+        </label>
+
+        <label class="control" id="roundWrap" hidden>
+          <span class="control-label">轮次</span>
+          <select id="roundSelect" class="round-select" aria-label="选择轮次"></select>
+        </label>
+
+        <p class="update-time" id="updateTime">数据加载中…</p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="榜单切换"></nav>
+
+  <main class="page">
+    <section class="view" id="view" aria-live="polite" aria-busy="false"></section>
+  </main>
+
+  <footer class="footer">
+    <p>数据每 2 小时采集一次 · 综合榜由 13 个平台热度加权合并 · 条目点击可看趋势</p>
+  </footer>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close="1"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="modalClose" type="button" aria-label="关闭详情">×</button>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <noscript>
+    <p class="noscript">这个页面需要启用 JavaScript 才能显示榜单。</p>
+  </noscript>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
