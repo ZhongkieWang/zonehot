@@ -45,7 +45,7 @@ from zoneinfo import ZoneInfo
 if __package__ in (None, ""):  # 支持 `python collector/main.py` 直接跑
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from collector import merge
+from collector import archive, merge
 from collector.d1 import D1Client, D1Error
 from collector.merge import MergeParams, MergedEvent
 from collector.sources import baidu, bilibili, dailyhot, douyin, weibo, zhihu
@@ -723,6 +723,44 @@ def write_round(
         raise
 
 
+def _run_archive(args: argparse.Namespace, data: RoundInput) -> dict[str, Any]:
+    """按参数决定是否归档；密钥缺失只警告不视为失败（本地没配 key 也能跑合并）。"""
+    if args.dry_run:
+        return {"written": False, "reason": "--dry-run"}
+    if args.no_archive:
+        return {"written": False, "reason": "--no-archive"}
+
+    try:
+        key = archive.load_key()
+    except archive.ArchiveError as exc:
+        logger.warning("跳过归档：%s", exc)
+        return {"written": False, "reason": str(exc)}
+
+    try:
+        report = archive.archive_round(
+            data.items_by_platform,
+            data.round_key,
+            errors=data.errors,
+            root=args.archive_root,
+            key=key,
+        )
+    except Exception as exc:
+        logger.error("归档失败：%s", exc)
+        return {"written": False, "failed": True, "reason": str(exc)}
+
+    if not report.files and report.errors_path is None:
+        return {"written": False, "reason": "本轮没有可归档的数据"}
+
+    return {
+        "written": True,
+        "files": len(report.files),
+        "bytes": report.total_bytes,
+        "directory": str(report.directory),
+        "errors_path": str(report.errors_path) if report.errors_path else "",
+        "skipped": report.skipped,
+    }
+
+
 def _chunks(values: list[Any], size: int) -> list[list[Any]]:
     return [values[index : index + size] for index in range(0, len(values), size)]
 
@@ -744,6 +782,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json-out", default="", help="把整轮结果（含合并后事件）写成 JSON")
     parser.add_argument("--dry-run", action="store_true", help="只算不写：完成合并与排名，但不碰 D1 写入")
     parser.add_argument("--no-d1", action="store_true", help="完全不碰 D1：不读平台表/配置/历史事件，也不写库")
+    parser.add_argument("--no-archive", action="store_true", help="不生成加密归档（默认会写 data/）")
+    parser.add_argument("--archive-root", default="data", help="归档根目录，默认仓库内的 data/")
     parser.add_argument("--top", type=int, default=DEFAULT_TOP, help="命令行展示前几名事件，默认 20")
     parser.add_argument("--check-d1", action="store_true", help="只测 D1 连通性后退出")
     parser.add_argument("--show", type=int, default=1, help="采集明细里每平台打印几条标题，默认 1")
@@ -833,6 +873,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             logger.error("写库失败：%s", exc)
             write_summary.update({"written": False, "failed": True, "reason": f"写库失败：{exc}"})
 
+    archive_summary = _run_archive(args, data)
+
     print()
     if write_summary.get("written"):
         print(
@@ -844,16 +886,27 @@ def main(argv: Optional[list[str]] = None) -> int:
     else:
         print(f"未写库：{write_summary.get('reason') or '未配置'}")
 
+    if archive_summary.get("written"):
+        print(
+            f"已归档：{archive_summary['files']} 个文件 / {archive_summary['bytes']} 字节 → "
+            f"{archive_summary['directory']}"
+        )
+        if archive_summary.get("errors_path"):
+            print(f"错误日志：{archive_summary['errors_path']}")
+    else:
+        print(f"未归档：{archive_summary.get('reason') or '未配置'}")
+
     if args.json_out:
         path = Path(args.json_out)
         path.parent.mkdir(parents=True, exist_ok=True)
         payload = _serialize(data, events)
         payload["write"] = write_summary
+        payload["archive"] = archive_summary
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"已写出：{path}")
 
     ok_platforms = sum(1 for items in data.items_by_platform.values() if items)
-    if write_summary.get("failed"):
+    if write_summary.get("failed") or archive_summary.get("failed"):
         return 1
     if write_summary.get("written"):
         return 0
