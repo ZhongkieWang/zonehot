@@ -165,12 +165,38 @@ jobs:
       - name: 提交加密归档
         # 采集或写库失败时也要提交：归档是独立产物，已经写出来的数据不该丢
         if: always()
+        env:
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -euo pipefail
+
+          # 演练模式本来就不产生归档，直接跳过；
+          # 否则下面 git add 一个不存在的路径会以 128 退出（R6 首次演练踩到）
+          if [ "${INPUT_DRY_RUN}" = "true" ]; then
+            echo "dry_run 模式：不产生归档，跳过提交"
+            exit 0
+          fi
+
+          # 检出失败时连 .git 都没有，没必要继续
+          if [ ! -d .git ]; then
+            echo "工作区不是 git 仓库（检出可能失败），跳过提交"
+            exit 0
+          fi
+
+          # 本轮没有任何归档产物时 data/ 可能不存在（例如所有平台都失败、
+          # 或 data/.gitkeep 没被提交过）。git add 不存在的路径会直接 128，
+          # 所以先判存在，再 add。
+          if [ ! -d data ]; then
+            echo "data/ 不存在，本轮没有归档产物，跳过提交"
+            exit 0
+          fi
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add data/
+          # -A：同时收录新增、修改、删除；-- 防止路径被当成选项
+          git add -A -- data
+
           if git diff --cached --quiet; then
             echo "本轮没有归档变更，跳过 commit"
             exit 0
