@@ -4,8 +4,8 @@
 
 7×24 小时运行的全网热搜聚合站：每 2 小时采集国内主流平台热榜，合并成跨平台「综合榜」，全量存入 Cloudflare D1，同时把每轮原始数据加密归档回本仓库；前端是 GitHub Pages 上的纯静态页面，只通过一个只读 Worker 读数据。
 
-- 站点：`https://<你的用户名>.github.io/zonehot/`
-- 接口：`https://api.zonehot.top`（自定义域名生效前为 `https://zonehot-api.<子域>.workers.dev`）
+- 站点：`https://zonehot.top`（GitHub Pages + 自定义域；备用 `https://<用户名>.github.io/zonehot/`）
+- 接口：`https://api.zonehot.top`（Worker 自定义域；备用 `https://zonehot-api.<子域>.workers.dev`）
 - 数据更新：北京时间每 2 小时一轮（00、02、…、22 点）
 
 ---
@@ -13,7 +13,9 @@
 ## 1. 架构
 
 ```
-GitHub Actions（cron 0 */2 * * *，UTC → 北京偶数整点）
+cron-job.org（外部兜底，每 2 小时调 GitHub API 触发）
+  ↓
+GitHub Actions（原生 schedule 0 */2 * * *，UTC → 北京偶数整点）
   ├─ Python 采集 13 个平台（5 个官方直连 + 8 个 DailyHotApi）
   ├─ 标题归一化 → jieba 关键词 → 跨平台合并 → 跨轮回连 → 综合分
   ├─ 写入 Cloudflare D1（全量，只增不删）
@@ -104,6 +106,48 @@ WHERE batch_id = (SELECT MAX(id) FROM batches) AND platform_code = 'weibo'
 ORDER BY rank;
 ```
 
+### 3.6 外部定时器（cron-job.org）与 PAT
+
+**为什么有它**：GitHub 原生 `schedule` 不保证准点（常见延迟十几分钟，负载高时会整轮跳过）。现在加了一个外部"保底闹钟"：cron-job.org 每 2 小时主动调用 GitHub API 触发 `collect`，与原生 schedule 双保险；原生 schedule 保留，cron 侧出问题也不至于断采。
+
+**请求长什么样**
+
+- 方法与地址：`POST https://api.github.com/repos/<owner>/<repo>/actions/workflows/collect.yml/dispatches`
+- 请求头：
+  - `Authorization: Bearer <PAT>`
+  - `Accept: application/vnd.github+json`
+  - `X-GitHub-Api-Version: 2022-11-28`
+- 请求体：`{"ref":"main"}`
+- 成功返回 **204 No Content**（没有响应体是正常的）
+
+**时间**：cron-job.org 按 UTC 计时，设 `0 */2 * * *`（或逐点勾 00/02/…/22），对应北京时间的偶数整点。
+
+**PAT 管理**
+
+- Token 只存在 cron-job.org 的请求头里，**不写进仓库、不写进任何文件、不截图**；
+- 最小权限：classic PAT 勾 `workflow`；fine-grained 选该仓库 + `Actions: Read and write`；
+- 建议设 90 天或 1 年有效期，到期前轮换。
+
+**怎么确认它在工作**
+
+1. cron-job.org 后台 → 该任务 → **History / Last executions**：最近一次状态码应为 `204`；
+2. GitHub → Actions → collect：能看到触发方式为 `workflow_dispatch` 的运行记录；
+3. 即使 cron 侧失效，原生 schedule 仍会照常跑（可能延迟），数据不会断。
+
+**轮换 / 吊销 PAT**
+
+1. GitHub → Settings → Developer settings → Personal access tokens → 新建一个；
+2. cron-job.org 编辑任务 → 替换 `Authorization` 头 → 保存；
+3. 点 **Test run**，确认返回 204；
+4. 回 GitHub 删除旧 Token。
+
+**注意**
+
+- 同一轮被触发两次是安全的：`batches.round_key` 的唯一约束会拦住第二次写库，只会重新覆盖同名归档文件；
+- PAT 泄露等于别人能以你的身份触发工作流，发现异常立即吊销并轮换；
+- 想换定时服务（UptimeRobot、自建 VPS cron 等）也可以，只要支持自定义请求头，接口不变；
+- 调用量很小（12 次/天），cron-job.org 的免费额度完全够用。
+
 ---
 
 ## 4. 下载并解密归档
@@ -174,6 +218,8 @@ rank	title	hot_value	url	collected_at
 
 ### 5.1 换 API 域名（例如换掉 api.zonehot.top）
 
+> 现状：已完成，`api.zonehot.top` 正常解析到 Worker；以下步骤留作以后换域名参考。
+
 1. **Cloudflare** → Workers & Pages → `zonehot-api` → Settings → **Domains & Routes** → Add → Custom domain → 填新域名（域名需已托管在 Cloudflare）；
 2. **改前端**：`web/app.js` **第 21 行**
    ```js
@@ -184,6 +230,8 @@ rank	title	hot_value	url	collected_at
 4. 打开站点验证：综合榜能出数据、控制台无 CORS 报错。
 
 ### 5.2 给网站绑自定义域名（例如 zonehot.top 直接访问）
+
+> 现状：已完成，`zonehot.top` 已绑定 Pages 并启用 HTTPS；以下步骤留作以后换域名参考。
 
 1. GitHub 仓库 → **Settings → Pages → Custom domain** → 填 `zonehot.top` → Save；
 2. 在 Cloudflare DNS 里加记录（**代理状态必须是 DNS only / 灰云**，否则会证书冲突或重定向循环）：
@@ -311,6 +359,7 @@ python -m http.server 8080 --directory web
 - **R7** 只读 API Worker（4 个接口、CORS、缓存）
 - **R8** 前端（三视图、日历、轮次、详情趋势图）
 - **R9** 本地解密脚本 + 运维手册
+- **R10** 生产域名上线（zonehot.top / api.zonehot.top）+ cron-job.org 外部兜底触发
 
 ---
 
