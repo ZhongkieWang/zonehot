@@ -60,6 +60,16 @@ const CHART_SOURCES = [
   "https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js",
 ];
 
+/*
+ * 稳定性参数（v1.0.1 加固，不随版本号变化）
+ * RETRY_TIMES：失败后最多再试 2 次（合计 3 次请求），只对网络异常 / 5xx / 429 重试。
+ * RETRY_DELAY_MS：每次重试前等待 2 秒。
+ * CACHE_PREFIX：本地缓存键前缀，命中缓存时页面顶部显示黄色提示条。
+ */
+export const RETRY_TIMES = 2;
+export const RETRY_DELAY_MS = 2000;
+const CACHE_PREFIX = "zonehot.cache.v1.";
+
 const state = {
   dates: [],       // [{ date, batches: [...] }]
   date: "",        // YYMMDD
@@ -196,9 +206,25 @@ function hideOverlay(element) {
 }
 
 // ---------------------------------------------------------------------------
-// 数据请求
+// 网络错误 / 自动重试 / 本地缓存 / 顶部提示
 // ---------------------------------------------------------------------------
-async function api(path) {
+class ApiError extends Error {
+  constructor(message, status = 0) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status; // 0 = 网络异常或超时（没有 HTTP 状态码）
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** 只对“过一会儿可能自己好”的错误重试：网络异常、超时、5xx、429 */
+function isRetryable(error) {
+  if (!(error instanceof ApiError)) return false;
+  return error.status === 0 || error.status === 429 || error.status >= 500;
+}
+
+async function requestOnce(path) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {
@@ -208,19 +234,100 @@ async function api(path) {
       // 只读公开接口，不带任何凭据
       credentials: "omit",
     });
-    const payload = await response.json().catch(() => null);
     if (!response.ok) {
-      const detail = payload && payload.message ? payload.message : `HTTP ${response.status}`;
-      throw new Error(detail);
+      throw new ApiError(`HTTP ${response.status}`, response.status);
     }
-    return payload;
+    try {
+      return await response.json();
+    } catch {
+      throw new ApiError("返回内容不是有效数据", 0);
+    }
   } catch (error) {
-    if (error.name === "AbortError") throw new Error("请求超时，请检查网络或 API 地址");
-    if (error.name === "TypeError") throw new Error("无法连接数据服务（可能是 API 地址或 CORS 配置问题）");
-    throw error;
+    if (error instanceof ApiError) throw error;
+    if (error.name === "AbortError") throw new ApiError("请求超时", 0);
+    throw new ApiError("无法连接数据服务", 0);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * 带自动重试的请求：失败后等 2 秒再试，最多 3 次（1 次原始 + 2 次重试）。
+ * onRetry(attempt, attempts) 用来把“正在重试”写到页面上，不影响流程。
+ */
+async function api(path, options = {}) {
+  const attempts = (options.retries ?? RETRY_TIMES) + 1;
+  let lastError = new ApiError("请求失败", 0);
+
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await requestOnce(path);
+    } catch (error) {
+      lastError = error;
+      if (!isRetryable(error) || attempt >= attempts) break;
+      if (typeof options.onRetry === "function") options.onRetry(attempt, attempts);
+      await sleep(RETRY_DELAY_MS);
+    }
+  }
+  throw lastError;
+}
+
+// ---- 本地缓存：每次成功存一份，整轮失败时用来兜底 ----
+function readCache(name) {
+  try {
+    const raw = localStorage.getItem(CACHE_PREFIX + name);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.data ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(name, data) {
+  try {
+    localStorage.setItem(CACHE_PREFIX + name, JSON.stringify({ savedAt: Date.now(), data }));
+  } catch {
+    // 隐私模式 / 容量已满 / 被浏览器禁用：静默忽略，不影响正常展示
+  }
+}
+
+/** 只保留最近 3 天的缓存，避免长期浏览把本地空间占满 */
+const CACHE_MAX_AGE_MS = 3 * 24 * 3600 * 1000;
+
+function pruneCache() {
+  try {
+    const now = Date.now();
+    const keys = [];
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key && key.startsWith(CACHE_PREFIX)) keys.push(key);
+    }
+    for (const key of keys) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key) || "null");
+        if (!parsed || !parsed.savedAt || now - parsed.savedAt > CACHE_MAX_AGE_MS) {
+          localStorage.removeItem(key);
+        }
+      } catch {
+        localStorage.removeItem(key);
+      }
+    }
+  } catch {
+    // localStorage 不可用时直接跳过
+  }
+}
+
+function boardCacheName() {
+  return `board.${state.date}.${state.batch}.${state.tab}`;
+}
+
+function showCacheBanner() {
+  if (ui.cacheBanner) ui.cacheBanner.hidden = false;
+}
+
+function hideCacheBanner() {
+  if (ui.cacheBanner) ui.cacheBanner.hidden = true;
 }
 
 // ---------------------------------------------------------------------------
@@ -243,9 +350,11 @@ async function boot() {
     settings: document.getElementById("settings"),
     settingsBtn: document.getElementById("settingsBtn"),
     settingsClose: document.getElementById("settingsClose"),
+    cacheBanner: document.getElementById("cacheBanner"),
   };
 
   applyVersion();
+  pruneCache();
   ui.datePicker.max = todayISO();
   buildTabs();
   bindEvents();
@@ -368,8 +477,13 @@ function bindEvents() {
 // ---------------------------------------------------------------------------
 async function refreshDates() {
   try {
-    const data = await api("/api/dates");
+    const data = await api("/api/dates", {
+      onRetry: () => {
+        ui.updateTime.textContent = "网络波动，正在重试…";
+      },
+    });
     state.dates = Array.isArray(data.dates) ? data.dates : [];
+    writeCache("dates", state.dates);
     if (!state.dates.length) {
       ui.updateTime.textContent = "暂无数据";
       renderEmpty("还没有采集数据。系统每 2 小时跑一轮，稍后再来看看。");
@@ -380,6 +494,17 @@ async function refreshDates() {
     // 今天还没数据时退回最近有数据的一天，避免一进来就是空页
     await selectDate(hasToday ? today : state.dates[0].date);
   } catch (error) {
+    // 日期列表也失败时，先看本地有没有上一次的日期表
+    const cached = readCache("dates");
+    if (cached && Array.isArray(cached.data) && cached.data.length) {
+      state.dates = cached.data;
+      showCacheBanner();
+      ui.updateTime.textContent = "网络不佳，已载入缓存";
+      const today = todayYYMMDD();
+      const hasToday = state.dates.some((day) => day.date === today);
+      await selectDate(hasToday ? today : state.dates[0].date);
+      return;
+    }
     renderFatal(error);
   }
 }
@@ -428,14 +553,32 @@ async function loadBoard() {
   renderSkeleton();
   setBusy(true);
   try {
-    const data = await api(`/api/board?${params.toString()}`);
+    const data = await api(`/api/board?${params.toString()}`, {
+      onRetry: () => {
+        ui.updateTime.textContent = "网络波动，正在重试…";
+      },
+    });
     state.board = data;
+    // 成功一次就存一份，供整轮失败时兜底
+    writeCache(boardCacheName(), data);
+    hideCacheBanner();
     ui.updateTime.textContent = `数据更新于 ${fmtTime(data.batch && data.batch.collected_at)}`;
     fillRoundSelect(data.batch ? data.batch.round_key : null);
     renderBoard(data);
   } catch (error) {
-    ui.updateTime.textContent = "数据加载失败";
-    renderError(error);
+    // 3 次都失败：有缓存就先展示上一次的数据，并在顶部提示
+    const cached = readCache(boardCacheName());
+    if (cached && cached.data) {
+      state.board = cached.data;
+      showCacheBanner();
+      const when = cached.data.batch ? cached.data.batch.collected_at : "";
+      ui.updateTime.textContent = `数据更新于 ${fmtTime(when)}（缓存）`;
+      fillRoundSelect(cached.data.batch ? cached.data.batch.round_key : null);
+      renderBoard(cached.data);
+    } else {
+      ui.updateTime.textContent = "数据加载失败";
+      renderError(error);
+    }
   } finally {
     setBusy(false);
   }
@@ -547,19 +690,35 @@ function renderEmpty(message) {
     <p class="state-desc">${esc(message)}</p></div>`;
 }
 
+/** 统一错误标题：带上 HTTP 状态码，方便排查（网络异常时没有状态码） */
+function errorTitle(error) {
+  const status = error && error.status ? `(状态码: ${error.status})` : "";
+  return `数据加载失败${status}`;
+}
+
+function errorHint(error) {
+  const message = error && error.message ? String(error.message) : "";
+  if (!message || /^HTTP \d+$/.test(message)) return "";
+  return message;
+}
+
 function renderError(error) {
+  const hint = errorHint(error);
   ui.view.innerHTML = `<div class="state is-error">
-    <p class="state-title">数据加载失败，请稍后重试</p>
-    <p class="state-desc">${esc(error.message)}</p>
+    <p class="state-title">${esc(errorTitle(error))}</p>
+    <p class="state-desc">请点击重试</p>
+    ${hint ? `<p class="state-hint">${esc(hint)}</p>` : ""}
     <button type="button" class="btn" data-retry>重试</button>
   </div>`;
 }
 
 function renderFatal(error) {
   ui.updateTime.textContent = "无法连接数据服务";
+  const hint = errorHint(error);
   ui.view.innerHTML = `<div class="state is-error">
-    <p class="state-title">数据加载失败</p>
-    <p class="state-desc">${esc(error.message)}</p>
+    <p class="state-title">${esc(errorTitle(error))}</p>
+    <p class="state-desc">请点击重试</p>
+    ${hint ? `<p class="state-hint">${esc(hint)}</p>` : ""}
     <p class="state-hint">当前 API 地址：<code>${esc(API_BASE)}</code><br>
       若刚部署，请确认 Worker 的 <code>ALLOWED_ORIGINS</code> 包含本站域名。</p>
     <button type="button" class="btn" data-retry>重试</button>

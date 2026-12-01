@@ -36,6 +36,12 @@
     </div>
   </header>
 
+  <!-- 网络不佳、正在展示本地缓存时的提示条（由 app.js 控制显示） -->
+  <div class="cache-banner" id="cacheBanner" role="status" aria-live="polite" hidden
+    style="background:#fff8e1;border-bottom:1px solid #f2d98a;color:#8a6a12;font-size:13px;line-height:1.5;padding:8px 16px;text-align:center;">
+    当前网络不佳，显示的是缓存数据，请稍后刷新
+  </div>
+
   <!-- 平台标签栏：外层负责横向滚动，内层 tabs-track 负责居中 -->
   <nav class="tabs" aria-label="榜单切换">
     <div class="tabs-track" id="tabs" role="tablist"></div>
