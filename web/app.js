@@ -20,6 +20,15 @@
  * ========================================================================== */
 export const API_BASE = "https://api.zonehot.top";
 
+/**
+ * 版本号（锁定）
+ * ---------------------------------------------------------------------------
+ * 当前版本：v1.0.1（2026-12-01）
+ * 规则：除非用户在指令中明确要求升级版本号，否则禁止修改这个值。
+ *      页面上所有版本展示（页脚、设置页）都从这里注入，不要在 HTML 里另写一份。
+ */
+export const APP_VERSION = "v1.0.1";
+
 /** 13 个平台（顺序与 PRD 第 3 节一致；code 必须与 D1 platforms.code 相同） */
 export const PLATFORMS = [
   { code: "weibo", name: "微博" },
@@ -72,6 +81,9 @@ const modalCtx = {
   trend: null,
   lastFocus: null,
 };
+
+const itemCtx = { lastFocus: null };
+const settingsCtx = { lastFocus: null };
 
 // ---------------------------------------------------------------------------
 // 小工具（导出是为了本地跑单测，浏览器里不影响）
@@ -166,6 +178,24 @@ function setBusy(busy) {
 }
 
 // ---------------------------------------------------------------------------
+// 弹层基础（事件详情 / 单平台详情 / 设置 共用一个滚动锁）
+// ---------------------------------------------------------------------------
+function updateBodyLock() {
+  const anyOpen = !ui.modal.hidden || !ui.itemModal.hidden || !ui.settings.hidden;
+  document.body.classList.toggle("modal-open", anyOpen);
+}
+
+function showOverlay(element) {
+  element.hidden = false;
+  updateBodyLock();
+}
+
+function hideOverlay(element) {
+  element.hidden = true;
+  updateBodyLock();
+}
+
+// ---------------------------------------------------------------------------
 // 数据请求
 // ---------------------------------------------------------------------------
 async function api(path) {
@@ -207,12 +237,26 @@ async function boot() {
     modal: document.getElementById("modal"),
     modalBody: document.getElementById("modalBody"),
     modalClose: document.getElementById("modalClose"),
+    itemModal: document.getElementById("itemModal"),
+    itemBody: document.getElementById("itemBody"),
+    itemClose: document.getElementById("itemClose"),
+    settings: document.getElementById("settings"),
+    settingsBtn: document.getElementById("settingsBtn"),
+    settingsClose: document.getElementById("settingsClose"),
   };
 
+  applyVersion();
   ui.datePicker.max = todayISO();
   buildTabs();
   bindEvents();
   await refreshDates();
+}
+
+/** 把锁定版本号写到页面上所有带 data-app-version 的位置 */
+function applyVersion() {
+  for (const node of document.querySelectorAll("[data-app-version]")) {
+    node.textContent = APP_VERSION;
+  }
 }
 
 function buildTabs() {
@@ -251,24 +295,34 @@ function bindEvents() {
       selectTab(goto.dataset.gotoPlatform);
       return;
     }
-    const row = event.target.closest("[data-event-id]");
-    if (row) openEvent(row.dataset.eventId, row.dataset.eventKey);
+    const eventRow = event.target.closest("[data-event-id]");
+    if (eventRow) {
+      openEvent(eventRow.dataset.eventId, eventRow.dataset.eventKey);
+      return;
+    }
+    const itemRow = event.target.closest("[data-item-index]");
+    if (itemRow) openItem(Number(itemRow.dataset.itemIndex));
   });
 
   ui.view.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" && event.key !== " ") return;
-    const row = event.target.closest("[data-event-id]");
-    if (!row) return;
-    event.preventDefault();
-    openEvent(row.dataset.eventId, row.dataset.eventKey);
+    const eventRow = event.target.closest("[data-event-id]");
+    if (eventRow) {
+      event.preventDefault();
+      openEvent(eventRow.dataset.eventId, eventRow.dataset.eventKey);
+      return;
+    }
+    const itemRow = event.target.closest("[data-item-index]");
+    if (itemRow) {
+      event.preventDefault();
+      openItem(Number(itemRow.dataset.itemIndex));
+    }
   });
 
+  // 综合榜详情
   ui.modalClose.addEventListener("click", closeModal);
   ui.modal.addEventListener("click", (event) => {
     if (event.target.dataset.close) closeModal();
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !ui.modal.hidden) closeModal();
   });
   ui.modalBody.addEventListener("click", (event) => {
     const button = event.target.closest("[data-days]");
@@ -279,6 +333,33 @@ function bindEvents() {
       modalCtx.dimension = event.target.value;
       drawTrend();
     }
+  });
+
+  // 单平台详情
+  ui.itemClose.addEventListener("click", closeItem);
+  ui.itemModal.addEventListener("click", (event) => {
+    if (event.target.dataset.itemClose) closeItem();
+  });
+
+  // 设置
+  ui.settingsBtn.addEventListener("click", openSettings);
+  ui.settingsClose.addEventListener("click", closeSettings);
+  ui.settings.addEventListener("click", (event) => {
+    if (event.target.dataset.settingsClose) closeSettings();
+  });
+
+  // Esc：按打开顺序逐层关闭
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    if (!ui.itemModal.hidden) {
+      closeItem();
+      return;
+    }
+    if (!ui.settings.hidden) {
+      closeSettings();
+      return;
+    }
+    if (!ui.modal.hidden) closeModal();
   });
 }
 
@@ -395,18 +476,20 @@ function renderPlatform(items, platformCode) {
     renderEmpty(`这一轮「${platformName(platformCode)}」没有数据。`);
     return;
   }
-  ui.view.innerHTML = `<ol class="rank-list">${items.map(platformRow).join("")}</ol>`;
+  ui.view.innerHTML = `<ol class="rank-list">${items.map((item, index) => platformRow(item, index)).join("")}</ol>`;
 }
 
-function platformRow(item) {
-  const href = safeUrl(item.url);
-  const title = href
-    ? `<a class="rank-title" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(item.title)}</a>`
-    : `<p class="rank-title">${esc(item.title)}</p>`;
+/**
+ * 单平台条目：整行可点，点击打开详情弹层（不再直接跳转原网页）。
+ * “前往平台查看原网页”的入口放在弹层底部，保留原来的跳转能力。
+ */
+function platformRow(item, index) {
   const hot = fmtHot(item.hot_value);
-  return `<li class="rank-row is-static">
+  return `<li class="rank-row is-static is-clickable" role="button" tabindex="0"
+      data-item-index="${index}"
+      aria-label="${esc(item.title)}，第 ${item.rank} 名，点击查看详情">
     <span class="rank-num${rankClass(item.rank)}">${item.rank}</span>
-    <div class="rank-main">${title}</div>
+    <div class="rank-main"><p class="rank-title">${esc(item.title)}</p></div>
     <span class="hot${hot ? "" : " is-empty"}">${esc(hot || "—")}</span>
     ${renderChange(item.change)}
   </li>`;
@@ -484,7 +567,60 @@ function renderFatal(error) {
 }
 
 // ---------------------------------------------------------------------------
-// 详情弹层
+// 单平台条目详情
+// ---------------------------------------------------------------------------
+function openItem(index) {
+  const items = (state.board && state.board.items) || [];
+  const item = items[index];
+  if (!item) return;
+
+  itemCtx.lastFocus = document.activeElement;
+  const href = safeUrl(item.url);
+  const hot = fmtHot(item.hot_value);
+
+  ui.itemBody.innerHTML = `
+    <h2 class="modal-title" id="itemTitle">${esc(item.title)}</h2>
+    <p class="modal-meta">${esc(platformName(state.tab))} 热榜 · 第 ${item.rank} 名</p>
+    <div class="item-stats">
+      <div class="item-stat">
+        <span class="item-stat-label">平台内排名</span>
+        <strong class="item-stat-value">#${item.rank}</strong>
+      </div>
+      <div class="item-stat">
+        <span class="item-stat-label">热度值</span>
+        <strong class="item-stat-value">${esc(hot || "—")}</strong>
+      </div>
+    </div>
+    ${href
+      ? `<a class="btn-primary" href="${esc(href)}" target="_blank" rel="noopener noreferrer">前往平台查看原网页</a>`
+      : `<span class="btn-primary is-disabled" aria-disabled="true">暂无原网页链接</span>`}
+  `;
+
+  showOverlay(ui.itemModal);
+  ui.itemClose.focus();
+}
+
+function closeItem() {
+  hideOverlay(ui.itemModal);
+  if (itemCtx.lastFocus && itemCtx.lastFocus.focus) itemCtx.lastFocus.focus();
+}
+
+// ---------------------------------------------------------------------------
+// 设置
+// ---------------------------------------------------------------------------
+function openSettings() {
+  settingsCtx.lastFocus = document.activeElement;
+  showOverlay(ui.settings);
+  ui.settingsClose.focus();
+}
+
+function closeSettings() {
+  hideOverlay(ui.settings);
+  if (settingsCtx.lastFocus && settingsCtx.lastFocus.focus) settingsCtx.lastFocus.focus();
+}
+
+// ---------------------------------------------------------------------------
+// 综合榜详情弹层
 // ---------------------------------------------------------------------------
 async function openEvent(eventId, eventKey) {
   modalCtx.id = eventId;
@@ -495,8 +631,7 @@ async function openEvent(eventId, eventKey) {
   modalCtx.trend = null;
   modalCtx.lastFocus = document.activeElement;
 
-  ui.modal.hidden = false;
-  document.body.classList.add("modal-open");
+  showOverlay(ui.modal);
   ui.modalClose.focus();
   ui.modalBody.innerHTML = `<div class="modal-loading"><span class="spinner" aria-hidden="true"></span>
     <p>正在加载详情…</p></div>`;
@@ -515,8 +650,7 @@ async function openEvent(eventId, eventKey) {
 }
 
 function closeModal() {
-  ui.modal.hidden = true;
-  document.body.classList.remove("modal-open");
+  hideOverlay(ui.modal);
   if (chart) {
     chart.destroy();
     chart = null;

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>零号热搜 ZoneHot</title>
-  <meta name="description" content="零号热搜 ZoneHot：每 2 小时聚合全网 13 个平台热榜，生成跨平台综合榜。">
+  <meta name="description" content="零号热搜 ZoneHot：每 2 小时聚合全网多个平台热榜，生成跨平台综合榜。">
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e23b3b'/%3E%3Ctext x='16' y='23' font-size='19' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23fff'%3E0%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
@@ -29,25 +29,70 @@
         </label>
 
         <p class="update-time" id="updateTime">数据加载中…</p>
+
+        <button type="button" class="settings-btn" id="settingsBtn"
+          aria-haspopup="dialog" aria-controls="settings">设置</button>
       </div>
     </div>
   </header>
 
-  <nav class="tabs" id="tabs" aria-label="榜单切换"></nav>
+  <!-- 平台标签栏：外层负责横向滚动，内层 tabs-track 负责居中 -->
+  <nav class="tabs" aria-label="榜单切换">
+    <div class="tabs-track" id="tabs" role="tablist"></div>
+  </nav>
 
   <main class="page">
     <section class="view" id="view" aria-live="polite" aria-busy="false"></section>
   </main>
 
-  <footer class="footer">
-    <p>数据每 2 小时采集一次 · 综合榜由 13 个平台热度加权合并 · 条目点击可看趋势</p>
+  <footer class="site-footer">
+    <p class="footer-note">数据每 2 小时更新一次 · 综合榜由多平台热度加权生成 · 点击条目可查看排名趋势</p>
+    <!-- 版本号唯一来源：app.js 的 APP_VERSION（锁定 v1.0.1，未经要求不得修改） -->
+    <p class="footer-copy">零号科技 ©️2026 | <span data-app-version>v1.0.1</span></p>
   </footer>
 
+  <!-- 综合榜条目详情（含趋势图） -->
   <div class="modal" id="modal" hidden>
     <div class="modal-backdrop" data-close="1"></div>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <button class="modal-close" id="modalClose" type="button" aria-label="关闭详情">×</button>
       <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- 单平台条目详情（排名 / 热度 / 原网页入口） -->
+  <div class="modal" id="itemModal" hidden>
+    <div class="modal-backdrop" data-item-close="1"></div>
+    <div class="modal-card item-card" role="dialog" aria-modal="true" aria-labelledby="itemTitle">
+      <button class="modal-close" id="itemClose" type="button" aria-label="关闭">×</button>
+      <div class="item-body" id="itemBody"></div>
+    </div>
+  </div>
+
+  <!-- 设置 -->
+  <div class="settings" id="settings" hidden>
+    <div class="settings-backdrop" data-settings-close="1"></div>
+    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <button class="modal-close" id="settingsClose" type="button" aria-label="关闭设置">×</button>
+      <div class="settings-layout">
+        <aside class="settings-side">
+          <h2 class="settings-title" id="settingsTitle">设置</h2>
+          <p class="settings-version">零号热搜 <span data-app-version>v1.0.1</span></p>
+        </aside>
+        <div class="settings-main">
+          <section class="settings-group">
+            <h3 class="settings-group-title">关于我们</h3>
+            <a class="settings-item" href="https://docs.qq.com/doc/DYWR6VVZkUHpVcmxX"
+              target="_blank" rel="noopener noreferrer">
+              <span class="settings-item-text">
+                <span class="settings-item-label">更新日志</span>
+                <span class="settings-item-desc">查看每个版本的新增、修复与优化</span>
+              </span>
+              <span class="settings-item-arrow" aria-hidden="true">›</span>
+            </a>
+          </section>
+        </div>
+      </div>
     </div>
   </div>
 

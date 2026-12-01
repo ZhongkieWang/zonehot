@@ -2,6 +2,7 @@
  * 零号热搜（ZoneHot）· 样式
  * 文号：【ZONE O2026 第13号】 规格：TECH 第 11 节 · WBS T8.1
  * 原生 CSS，无构建、无框架；移动端单列，桌面端多列。
+ * v1.0.1：标签栏居中、设置入口、页脚版权、单平台条目弹层
  * ========================================================================== */
 
 :root {
@@ -26,6 +27,9 @@ html { color-scheme: light; }
 
 body {
   margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
@@ -48,6 +52,7 @@ button { font: inherit; color: inherit; }
 
 /* ---------------------------------------------------------------- 顶部栏 */
 .topbar {
+  flex: 0 0 auto;
   background: var(--card);
   border-bottom: 1px solid var(--line);
 }
@@ -135,14 +140,31 @@ button { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
+/* 设置入口：紧挨在“数据更新于 …”右侧 */
+.settings-btn {
+  flex: 0 0 auto;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 13px;
+  color: #4b4f57;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.settings-btn:hover {
+  border-color: #d3d6dc;
+  background: #fafafb;
+  color: var(--text);
+}
+
 /* ------------------------------------------------------------------ 标签 */
 .tabs {
   position: sticky;
   top: 0;
   z-index: 30;
-  display: flex;
-  gap: 4px;
-  padding: 8px 20px;
+  flex: 0 0 auto;
   overflow-x: auto;
   scrollbar-width: none;
   background: rgba(255, 255, 255, 0.94);
@@ -151,6 +173,18 @@ button { font: inherit; color: inherit; }
 }
 
 .tabs::-webkit-scrollbar { display: none; }
+
+/*
+ * 居中方案：外层负责横向滚动，内层宽度取内容宽度并 margin:auto。
+ * 内容不超宽时居中；超宽（手机）时自动左对齐并可滑动，不会裁掉两端。
+ */
+.tabs-track {
+  display: flex;
+  gap: 4px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 8px 20px;
+}
 
 .tab {
   border: 0;
@@ -174,6 +208,8 @@ button { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------------ 主体 */
 .page {
+  flex: 1 0 auto;
+  width: 100%;
   max-width: var(--page-max);
   margin: 0 auto;
   padding: 18px 20px 40px;
@@ -203,14 +239,17 @@ button { font: inherit; color: inherit; }
 
 .rank-row:first-child { border-top: 0; }
 
-.rank-row[data-event-id] {
+.rank-row[data-event-id],
+.rank-row.is-clickable {
   cursor: pointer;
   transition: background 0.15s ease;
 }
 
-.rank-row[data-event-id]:hover { background: #fafafb; }
+.rank-row[data-event-id]:hover,
+.rank-row.is-clickable:hover { background: #fafafb; }
 
-.rank-row[data-event-id]:active { background: #f3f4f6; }
+.rank-row[data-event-id]:active,
+.rank-row.is-clickable:active { background: #f3f4f6; }
 
 /* 平台榜多一列热度 */
 .rank-row.is-static {
@@ -503,6 +542,7 @@ a.mini-title:hover { color: var(--accent); }
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
+  z-index: 1;
 }
 
 .modal-close:hover { background: #e9eaee; color: var(--text); }
@@ -650,13 +690,180 @@ a.mini-title:hover { color: var(--accent); }
 
 .modal-error { color: var(--accent); font-size: 14px; }
 
-/* ------------------------------------------------------------------ 页脚 */
-.footer {
-  max-width: var(--page-max);
-  margin: 0 auto;
-  padding: 0 20px 32px;
-  color: #9aa0aa;
+/* ------------------------------------------------- 单平台条目详情弹层 */
+.modal-card.item-card { width: min(560px, 100%); }
+
+.item-body { padding-top: 4px; }
+
+.item-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0 4px;
+}
+
+.item-stat {
+  background: #f7f8fa;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: grid;
+  gap: 4px;
+}
+
+.item-stat-label {
   font-size: 12px;
+  color: var(--muted);
+}
+
+.item-stat-value {
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.btn-primary {
+  display: block;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.btn-primary:hover { background: #cf3232; }
+
+.btn-primary.is-disabled {
+  background: #f2f3f6;
+  color: #9aa0aa;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- 设置页 */
+.settings[hidden] { display: none; }
+
+.settings {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.settings-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(14, 16, 20, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+.settings-card {
+  position: relative;
+  width: min(860px, 100%);
+  max-height: min(86vh, 760px);
+  overflow-y: auto;
+  background: var(--card);
+  border-radius: 18px;
+  box-shadow: var(--shadow-md);
+}
+
+/* 左侧大标题栏 + 右侧设置项 */
+.settings-layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 360px;
+}
+
+.settings-side {
+  padding: 34px 24px;
+  border-right: 1px solid var(--line);
+  background: #fbfbfc;
+  border-radius: 18px 0 0 18px;
+}
+
+.settings-title {
+  margin: 0 0 6px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.settings-version {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-main { padding: 30px 28px 34px; }
+
+.settings-group-title {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.settings-item:hover {
+  border-color: #d9dce2;
+  background: #fafafb;
+}
+
+.settings-item-text { display: grid; gap: 3px; min-width: 0; }
+
+.settings-item-label { font-size: 15px; font-weight: 500; }
+
+.settings-item-desc { font-size: 12px; color: var(--muted); }
+
+.settings-item-arrow {
+  flex: 0 0 auto;
+  font-size: 22px;
+  line-height: 1;
+  color: #b6bac2;
+}
+
+/* ------------------------------------------------------------------ 页脚 */
+.site-footer {
+  flex: 0 0 auto;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+  padding: 18px 20px 22px;
+  text-align: center;
+}
+
+.footer-note {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #9aa0aa;
+}
+
+.footer-copy {
+  margin: 0;
+  font-size: 12px;
+  color: #9aa0aa;
+  font-variant-numeric: tabular-nums;
 }
 
 .noscript {
@@ -686,17 +893,30 @@ a.mini-title:hover { color: var(--accent); }
 
   .controls {
     width: 100%;
-    gap: 10px;
-    justify-content: space-between;
+    gap: 10px 12px;
   }
 
+  .control { flex: 0 0 auto; }
+
+  /* 更新时间占满剩余宽度，设置按钮贴在其右侧 */
   .update-time {
-    width: 100%;
     order: 3;
+    flex: 1 1 140px;
+    min-width: 0;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .settings-btn {
+    order: 4;
+    padding: 5px 12px;
     font-size: 12px;
   }
 
-  .tabs { padding: 6px 12px; }
+  .tabs { padding: 0; }
+  .tabs-track { padding: 6px 12px; }
 
   .page { padding: 12px 12px 32px; }
 
@@ -722,7 +942,13 @@ a.mini-title:hover { color: var(--accent); }
     grid-row: 1;
   }
 
-  .rank-title { font-size: 14px; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .rank-title {
+    font-size: 14px;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+  }
 
   .all-grid { grid-template-columns: 1fr; }
 
@@ -730,6 +956,26 @@ a.mini-title:hover { color: var(--accent); }
   .modal-card { padding: 20px 16px 16px; max-height: 92vh; border-radius: 16px; }
   .modal-title { font-size: 17px; }
   .chart-wrap { height: 220px; }
+
+  .item-stats { gap: 10px; }
+  .item-stat { padding: 12px; }
+  .item-stat-value { font-size: 19px; }
+
+  .settings { padding: 8px; }
+  .settings-card { max-height: 92vh; }
+  .settings-layout { grid-template-columns: 1fr; min-height: 0; }
+  .settings-side {
+    padding: 20px 18px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 16px 16px 0 0;
+  }
+  .settings-title { font-size: 24px; }
+  .settings-main { padding: 16px 18px 22px; }
+  .settings-item { padding: 14px; }
+
+  .site-footer { padding: 14px 14px 18px; }
+  .footer-note { line-height: 1.7; }
 }
 
 @media (prefers-reduced-motion: reduce) {
