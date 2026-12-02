@@ -1,4 +1,4 @@
-"""采集调度入口（T2.7 + T3.5 + T4.4/T4.5）。
+"""采集调度入口。
 
 一轮完整流程：
 
@@ -8,7 +8,7 @@
    跨轮回连 → 综合分排名（参数读 D1 ``config``，缺省与 seed 一致）；
 3. **落库**：``batches``(pending) → ``raw_items`` → ``events``/``event_members`` →
    ``event_scores`` → ``batches``(success/partial)；任一步失败都会把批次标成
-   ``failed`` 并保留已写数据（T4.5 不做整轮回滚）；
+   ``failed`` 并保留已写数据；
 4. **展示**：命令行打印综合榜，``--json-out`` 导出整轮结果。
 
 用法::
@@ -58,8 +58,8 @@ try:  # Linux / macOS 与 Actions runner 自带 tzdata
 except Exception:  # Windows 未装 tzdata 包时退回固定 +08:00（中国无夏令时）
     TZ = timezone(timedelta(hours=8))
 
-ROUND_SLOT_HOURS = 2          # 与 config.ROUND_SLOT_HOURS 一致（Q3）
-DEFAULT_WORKERS = 5           # 并发上限（TECH 第 5 节）
+ROUND_SLOT_HOURS = 1          # 轮次槽位宽度；运行时以 config.ROUND_SLOT_HOURS 为准
+DEFAULT_WORKERS = 5           # 并发上限
 DEFAULT_TIMEOUT = 10.0        # 单平台超时
 DEFAULT_RETRIES = 2           # 失败后再试 2 次，合计最多 3 次
 DEFAULT_BACKOFF = 1.0         # 指数退避基数：1s、2s
@@ -83,7 +83,7 @@ DEFAULT_CONFIG: dict[str, str] = {
     "TOP_N_SHOW": "50",
     "KEYWORD_TOP_K": "8",
     "EVENT_MATCH_WINDOW_HOURS": "48",
-    "ROUND_SLOT_HOURS": "2",
+    "ROUND_SLOT_HOURS": "1",
     "TIMEZONE": "Asia/Shanghai",
     "TITLE_STRIP_SUFFIXES": '["热搜","热榜","爆","新"]',
     "SCHEMA_VERSION": "1",
@@ -198,7 +198,7 @@ class RoundResult:
 
 
 class RoundExists(RuntimeError):
-    """本轮 round_key 已写入过（Q3：同一槽位不重复写入）。"""
+    """本轮 round_key 已写入过（同一槽位不重复写入）。"""
 
 
 # ---------------------------------------------------------------------------
@@ -258,7 +258,7 @@ def load_existing_events(
     *,
     now: Optional[datetime] = None,
 ) -> list[dict[str, Any]]:
-    """取跨轮回连候选：最近 ``window_hours`` 小时内出现过的事件（Q1）。"""
+    """取跨轮回连候选：最近 ``window_hours`` 小时内出现过的事件。"""
     moment = now or datetime.now(TZ)
     cutoff = (moment - timedelta(hours=window_hours)).replace(microsecond=0).isoformat()
     return client.query(
@@ -339,10 +339,21 @@ def _collect_platform(platform: Platform, collected_at: str, timeout: float, lim
     return module.parse(payload, collected_at, limit=limit)
 
 
-def round_clock(now: Optional[datetime] = None) -> tuple[str, str]:
-    """返回 ``(round_key, collected_at)``：round_key 按 2 小时槽位取整（Q3）。"""
+def round_clock(
+    now: Optional[datetime] = None,
+    slot_hours: int = ROUND_SLOT_HOURS,
+) -> tuple[str, str]:
+    """返回 ``(round_key, collected_at)``：round_key 按 ``slot_hours`` 小时槽位取整。
+
+    1 小时一轮时就是「整点」，2 小时一轮时是「偶数整点」；
+    小时数从 D1 的 ``config.ROUND_SLOT_HOURS`` 读，改频率不用改代码。
+    """
     now = now or datetime.now(TZ)
-    slot_hour = now.hour - (now.hour % ROUND_SLOT_HOURS)
+    try:
+        width = max(1, min(24, int(slot_hours)))
+    except (TypeError, ValueError):
+        width = ROUND_SLOT_HOURS
+    slot_hour = now.hour - (now.hour % width)
     slot = now.replace(hour=slot_hour, minute=0, second=0, microsecond=0)
     return slot.strftime("%y%m%d%H"), now.replace(microsecond=0).isoformat()
 
@@ -354,11 +365,12 @@ def collect_all(
     timeout: float = DEFAULT_TIMEOUT,
     retries: int = DEFAULT_RETRIES,
     limit_cap: int = 0,
+    slot_hours: int = ROUND_SLOT_HOURS,
     now: Optional[datetime] = None,
 ) -> RoundResult:
     """并发采集全部平台，单平台失败不影响整轮。"""
     started = now or datetime.now(TZ)
-    round_key, collected_at = round_clock(started)
+    round_key, collected_at = round_clock(started, slot_hours)
     started_at = started.replace(microsecond=0).isoformat()
     begin = time.monotonic()
 
@@ -424,6 +436,7 @@ def input_from_live(
     timeout: float,
     retries: int,
     limit_cap: int,
+    slot_hours: int = ROUND_SLOT_HOURS,
 ) -> RoundInput:
     result = collect_all(
         platforms,
@@ -431,6 +444,7 @@ def input_from_live(
         timeout=timeout,
         retries=retries,
         limit_cap=limit_cap,
+        slot_hours=slot_hours,
     )
     items = {code: list(items) for code, items in result.items_by_platform().items() if items}
     return RoundInput(
@@ -535,7 +549,7 @@ def write_round(
     data: RoundInput,
     events: list[MergedEvent],
 ) -> dict[str, Any]:
-    """把一轮结果写入 D1（T4.4 / T4.5）。
+    """把一轮结果写入 D1。
 
     写入顺序固定：batches(pending) → raw_items → events → event_members →
     event_scores → batches(终态)。中途失败不回滚已写数据，只把批次标记为 failed。
@@ -828,6 +842,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         print("没有可采集的平台", file=sys.stderr)
         return 2
 
+    config = load_config(client)
+    params = MergeParams.from_config(config)
+    try:
+        slot_hours = max(1, min(24, int(config.get("ROUND_SLOT_HOURS", "1"))))
+    except (TypeError, ValueError):
+        slot_hours = ROUND_SLOT_HOURS
+    logger.info("轮次间隔：%d 小时（config.ROUND_SLOT_HOURS）", slot_hours)
+
     if args.from_json:
         path = Path(args.from_json)
         if not path.exists():
@@ -841,10 +863,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             timeout=args.timeout,
             retries=args.retries,
             limit_cap=args.limit,
+            slot_hours=slot_hours,
         )
-
-    config = load_config(client)
-    params = MergeParams.from_config(config)
 
     existing: list[dict[str, Any]] = []
     if client.configured:
