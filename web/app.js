@@ -1,15 +1,15 @@
 /**
  * 零号热搜（ZoneHot）· 前端逻辑
- * 文号：【ZONE O2026 第13号】 规格：TECH 第 11 节 · WBS T8.1-T8.6
+ * 单页静态应用：平台榜、日期回溯、条目详情、趋势图与主题设置。
  *
  * 零构建：原生 ES Module + 原生 CSS，直接跑在 GitHub Pages；
  * Chart.js 只在第一次打开条目详情时按需加载（CDN 依次回退）。
  *
  * 页面结构：
- *   顶部：品牌 / 日期（默认北京时间今天）/ 轮次 / 数据更新时间
+ *   顶部：品牌 / 日期 / 轮次 / 数据更新时间 / 设置
  *   标签：综合榜（默认）→ 13 个平台 → 全部平台
- *   综合榜：排名 + 标题 + 平台角标 + 综合分 + 涨跌；点击弹详情与趋势
- *   平台榜：排名 + 标题 + 热度值 + 涨跌
+ *   综合榜：点击条目查看跨平台趋势
+ *   平台榜：点击条目查看该词条在本平台的历史排名/热度
  *   全部平台：桌面多列、手机单列
  */
 
@@ -23,13 +23,13 @@ export const API_BASE = "https://api.zonehot.top";
 /**
  * 版本号（锁定）
  * ---------------------------------------------------------------------------
- * 当前版本：v1.0.1（2026-12-01）
+ * 当前版本：v1.1.0
  * 规则：除非用户在指令中明确要求升级版本号，否则禁止修改这个值。
- *      页面上所有版本展示（页脚、设置页）都从这里注入，不要在 HTML 里另写一份。
+ *      页面上所有版本展示（页脚、设置页）都从这里注入。
  */
-export const APP_VERSION = "v1.0.1";
+export const APP_VERSION = "v1.1.0";
 
-/** 13 个平台（顺序与 PRD 第 3 节一致；code 必须与 D1 platforms.code 相同） */
+/** 13 个平台（顺序固定；code 必须与 D1 platforms.code 相同） */
 export const PLATFORMS = [
   { code: "weibo", name: "微博" },
   { code: "douyin", name: "抖音" },
@@ -61,26 +61,33 @@ const CHART_SOURCES = [
 ];
 
 /*
- * 稳定性参数（v1.0.1 加固，不随版本号变化）
+ * 稳定性参数
  * RETRY_TIMES：失败后最多再试 2 次（合计 3 次请求），只对网络异常 / 5xx / 429 重试。
  * RETRY_DELAY_MS：每次重试前等待 2 秒。
  * CACHE_PREFIX：本地缓存键前缀，命中缓存时页面顶部显示黄色提示条。
  */
-export const RETRY_TIMES = 2;
-export const RETRY_DELAY_MS = 2000;
+const RETRY_TIMES = 2;
+const RETRY_DELAY_MS = 2000;
 const CACHE_PREFIX = "zonehot.cache.v1.";
 
+/* 用户偏好：曲线样式、默认指标、主题色 */
+const SETTINGS_KEY = "zonehot.settings.v1";
+const DEFAULT_SETTINGS = { chartStyle: "smooth", metric: "rank", theme: "light" };
+
 const state = {
-  dates: [],       // [{ date, batches: [...] }]
-  date: "",        // YYMMDD
-  batch: "latest", // latest | round_key
+  dates: [],        // [{ date, batches: [...] }]
+  date: "",         // YYMMDD
+  batch: "latest",  // latest | round_key
   tab: "combined",
   board: null,
+  roundPeriod: null, // 0 = 00:00-12:00，1 = 12:00-24:00
 };
 
 let ui = null;
 let chart = null;
+let itemChart = null;
 let chartLoader = null;
+let settings = loadSettings();
 
 const modalCtx = {
   id: null,
@@ -92,11 +99,86 @@ const modalCtx = {
   lastFocus: null,
 };
 
-const itemCtx = { lastFocus: null };
+const itemCtx = {
+  item: null,
+  platform: "",
+  days: 7,
+  metric: "rank",
+  trend: null,
+  lastFocus: null,
+};
+
 const settingsCtx = { lastFocus: null };
 
 // ---------------------------------------------------------------------------
-// 小工具（导出是为了本地跑单测，浏览器里不影响）
+// 偏好设置
+// ---------------------------------------------------------------------------
+function loadSettings() {
+  const fallback = { ...DEFAULT_SETTINGS };
+  try {
+    if (typeof localStorage === "undefined") return fallback;
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== "object") return fallback;
+    return {
+      chartStyle: parsed.chartStyle === "line" ? "line" : "smooth",
+      metric: parsed.metric === "heat" ? "heat" : "rank",
+      theme: parsed.theme === "dark" ? "dark" : "light",
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveSettings(patch) {
+  settings = { ...settings, ...patch };
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch {
+    // 隐私模式或容量满：仅当次生效，不阻断页面
+  }
+  applySettings();
+}
+
+function applySettings() {
+  const root = document.documentElement;
+  root.dataset.theme = settings.theme;
+  root.style.colorScheme = settings.theme === "dark" ? "dark" : "light";
+  try {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", settings.theme === "dark" ? "#171a20" : "#ffffff");
+  } catch {
+    // 忽略
+  }
+  renderSettingsControls();
+  redrawCharts();
+}
+
+function renderSettingsControls() {
+  if (!ui || !ui.settings) return;
+  for (const button of ui.settings.querySelectorAll("[data-setting]")) {
+    const active = settings[button.dataset.setting] === button.dataset.value;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  }
+}
+
+function redrawCharts() {
+  if (ui && !ui.modal.hidden && modalCtx.trend) drawTrend();
+  if (ui && !ui.itemModal.hidden && itemCtx.trend) drawItemTrend();
+}
+
+function cssVar(name, fallback) {
+  try {
+    const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    return value || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 小工具
 // ---------------------------------------------------------------------------
 export function esc(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -162,8 +244,7 @@ export function fromYYMMDD(value) {
 }
 
 export function roundLabel(roundKey) {
-  const hour = String(roundKey).slice(6, 8);
-  return `${hour}:00 轮`;
+  return `${String(roundKey).slice(6, 8)}:00`;
 }
 
 export function rankClass(rank) {
@@ -188,7 +269,7 @@ function setBusy(busy) {
 }
 
 // ---------------------------------------------------------------------------
-// 弹层基础（事件详情 / 单平台详情 / 设置 共用一个滚动锁）
+// 弹层基础
 // ---------------------------------------------------------------------------
 function updateBodyLock() {
   const anyOpen = !ui.modal.hidden || !ui.itemModal.hidden || !ui.settings.hidden;
@@ -203,6 +284,62 @@ function showOverlay(element) {
 function hideOverlay(element) {
   element.hidden = true;
   updateBodyLock();
+}
+
+/**
+ * 拖拽：按住 [data-drag-handle]（标题栏）拖动卡片。
+ * 位移以 CSS 变量体现，居中布局不变；限制在可视范围内。
+ */
+const dragOffsets = new WeakMap();
+
+function resetDrag(card) {
+  if (!card) return;
+  dragOffsets.set(card, { x: 0, y: 0 });
+  card.style.setProperty("--drag-x", "0px");
+  card.style.setProperty("--drag-y", "0px");
+}
+
+function enableDrag(overlay, card) {
+  overlay.addEventListener("pointerdown", (event) => {
+    const handle = event.target.closest("[data-drag-handle]");
+    if (!handle || !overlay.contains(handle)) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+
+    event.preventDefault();
+    const rect = card.getBoundingClientRect();
+    const offset = dragOffsets.get(card) || { x: 0, y: 0 };
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const baseX = offset.x;
+    const baseY = offset.y;
+
+    const untransformedLeft = rect.left - baseX;
+    const untransformedTop = rect.top - baseY;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const minX = 8 - untransformedLeft;
+    const maxX = vw - 8 - (untransformedLeft + rect.width);
+    const minY = 8 - untransformedTop;
+    const maxY = vh - 8 - (untransformedTop + rect.height);
+    const clamp = (value, low, high) => (high < low ? 0 : Math.min(high, Math.max(low, value)));
+
+    const move = (moveEvent) => {
+      const nextX = clamp(baseX + moveEvent.clientX - startX, minX, maxX);
+      const nextY = clamp(baseY + moveEvent.clientY - startY, minY, maxY);
+      dragOffsets.set(card, { x: nextX, y: nextY });
+      card.style.setProperty("--drag-x", `${nextX}px`);
+      card.style.setProperty("--drag-y", `${nextY}px`);
+    };
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", stop);
+      window.removeEventListener("pointercancel", stop);
+    };
+
+    window.addEventListener("pointermove", move, { passive: false });
+    window.addEventListener("pointerup", stop);
+    window.addEventListener("pointercancel", stop);
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -231,7 +368,6 @@ async function requestOnce(path) {
     const response = await fetch(API_BASE + path, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
-      // 只读公开接口，不带任何凭据
       credentials: "omit",
     });
     if (!response.ok) {
@@ -253,7 +389,6 @@ async function requestOnce(path) {
 
 /**
  * 带自动重试的请求：失败后等 2 秒再试，最多 3 次（1 次原始 + 2 次重试）。
- * onRetry(attempt, attempts) 用来把“正在重试”写到页面上，不影响流程。
  */
 async function api(path, options = {}) {
   const attempts = (options.retries ?? RETRY_TIMES) + 1;
@@ -272,7 +407,6 @@ async function api(path, options = {}) {
   throw lastError;
 }
 
-// ---- 本地缓存：每次成功存一份，整轮失败时用来兜底 ----
 function readCache(name) {
   try {
     const raw = localStorage.getItem(CACHE_PREFIX + name);
@@ -288,7 +422,7 @@ function writeCache(name, data) {
   try {
     localStorage.setItem(CACHE_PREFIX + name, JSON.stringify({ savedAt: Date.now(), data }));
   } catch {
-    // 隐私模式 / 容量已满 / 被浏览器禁用：静默忽略，不影响正常展示
+    // 隐私模式 / 容量已满 / 被浏览器禁用：静默忽略
   }
 }
 
@@ -339,15 +473,21 @@ async function boot() {
     view: document.getElementById("view"),
     datePicker: document.getElementById("datePicker"),
     roundWrap: document.getElementById("roundWrap"),
-    roundSelect: document.getElementById("roundSelect"),
+    roundTrigger: document.getElementById("roundTrigger"),
+    roundPanel: document.getElementById("roundPanel"),
+    roundPeriods: document.getElementById("roundPeriods"),
+    roundHours: document.getElementById("roundHours"),
     updateTime: document.getElementById("updateTime"),
     modal: document.getElementById("modal"),
+    modalCard: document.querySelector("#modal .modal-card"),
     modalBody: document.getElementById("modalBody"),
     modalClose: document.getElementById("modalClose"),
     itemModal: document.getElementById("itemModal"),
+    itemCard: document.querySelector("#itemModal .modal-card"),
     itemBody: document.getElementById("itemBody"),
     itemClose: document.getElementById("itemClose"),
     settings: document.getElementById("settings"),
+    settingsCard: document.querySelector("#settings .settings-card"),
     settingsBtn: document.getElementById("settingsBtn"),
     settingsClose: document.getElementById("settingsClose"),
     cacheBanner: document.getElementById("cacheBanner"),
@@ -355,13 +495,16 @@ async function boot() {
 
   applyVersion();
   pruneCache();
+  applySettings();
   ui.datePicker.max = todayISO();
   buildTabs();
   bindEvents();
+  enableDrag(ui.modal, ui.modalCard);
+  enableDrag(ui.itemModal, ui.itemCard);
+  enableDrag(ui.settings, ui.settingsCard);
   await refreshDates();
 }
 
-/** 把锁定版本号写到页面上所有带 data-app-version 的位置 */
 function applyVersion() {
   for (const node of document.querySelectorAll("[data-app-version]")) {
     node.textContent = APP_VERSION;
@@ -387,9 +530,28 @@ function bindEvents() {
     selectDate(toYYMMDD(ui.datePicker.value));
   });
 
-  ui.roundSelect.addEventListener("change", () => {
-    state.batch = ui.roundSelect.value || "latest";
+  // 轮次：两栏级联
+  ui.roundTrigger.addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleRoundPicker();
+  });
+  ui.roundPeriods.addEventListener("click", (event) => {
+    const option = event.target.closest("[data-period]");
+    if (!option) return;
+    state.roundPeriod = Number(option.dataset.period);
+    renderRoundPanel();
+  });
+  ui.roundHours.addEventListener("click", (event) => {
+    const option = event.target.closest("[data-round]");
+    if (!option) return;
+    state.batch = option.dataset.round;
+    closeRoundPicker();
     loadBoard();
+  });
+  document.addEventListener("click", (event) => {
+    if (ui.roundPanel.hidden) return;
+    if (event.target.closest("#roundWrap")) return;
+    closeRoundPicker();
   });
 
   ui.view.addEventListener("click", (event) => {
@@ -449,17 +611,38 @@ function bindEvents() {
   ui.itemModal.addEventListener("click", (event) => {
     if (event.target.dataset.itemClose) closeItem();
   });
+  ui.itemBody.addEventListener("click", (event) => {
+    const dayButton = event.target.closest("[data-item-days]");
+    if (dayButton) {
+      itemCtx.days = Number(dayButton.dataset.itemDays);
+      updateItemControls();
+      loadItemTrend();
+      return;
+    }
+    const metricButton = event.target.closest("[data-item-metric]");
+    if (metricButton) {
+      itemCtx.metric = metricButton.dataset.itemMetric;
+      updateItemControls();
+      drawItemTrend();
+    }
+  });
 
   // 设置
   ui.settingsBtn.addEventListener("click", openSettings);
   ui.settingsClose.addEventListener("click", closeSettings);
   ui.settings.addEventListener("click", (event) => {
     if (event.target.dataset.settingsClose) closeSettings();
+    const button = event.target.closest("[data-setting]");
+    if (button) saveSettings({ [button.dataset.setting]: button.dataset.value });
   });
 
   // Esc：按打开顺序逐层关闭
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    if (!ui.roundPanel.hidden) {
+      closeRoundPicker();
+      return;
+    }
     if (!ui.itemModal.hidden) {
       closeItem();
       return;
@@ -470,6 +653,16 @@ function bindEvents() {
     }
     if (!ui.modal.hidden) closeModal();
   });
+
+  // 视口变化时把弹窗拉回居中，避免拖到屏幕外
+  if (typeof window !== "undefined") {
+    window.addEventListener("resize", () => {
+      resetDrag(ui.modalCard);
+      resetDrag(ui.itemCard);
+      resetDrag(ui.settingsCard);
+      closeRoundPicker();
+    });
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -486,15 +679,13 @@ async function refreshDates() {
     writeCache("dates", state.dates);
     if (!state.dates.length) {
       ui.updateTime.textContent = "暂无数据";
-      renderEmpty("还没有采集数据。系统每 2 小时跑一轮，稍后再来看看。");
+      renderEmpty("还没有采集数据。系统每小时跑一轮，稍后再来看看。");
       return;
     }
     const today = todayYYMMDD();
     const hasToday = state.dates.some((day) => day.date === today);
-    // 今天还没数据时退回最近有数据的一天，避免一进来就是空页
     await selectDate(hasToday ? today : state.dates[0].date);
   } catch (error) {
-    // 日期列表也失败时，先看本地有没有上一次的日期表
     const cached = readCache("dates");
     if (cached && Array.isArray(cached.data) && cached.data.length) {
       state.dates = cached.data;
@@ -512,23 +703,72 @@ async function refreshDates() {
 async function selectDate(date) {
   state.date = date;
   state.batch = "latest";
+  state.roundPeriod = null;
   ui.datePicker.value = fromYYMMDD(date);
-  fillRoundSelect(null);
+  closeRoundPicker();
+  renderRoundPicker(null);
   await loadBoard();
 }
 
-function fillRoundSelect(currentRoundKey) {
+function dayBatches() {
   const day = state.dates.find((item) => item.date === state.date);
-  const batches = day ? day.batches || [] : [];
+  return day ? day.batches || [] : [];
+}
+
+function renderRoundPicker(currentKey) {
+  const batches = dayBatches();
   if (batches.length <= 1) {
     ui.roundWrap.hidden = true;
+    closeRoundPicker();
     return;
   }
   ui.roundWrap.hidden = false;
-  ui.roundSelect.innerHTML = batches
-    .map((batch) => `<option value="${esc(batch.round_key)}">${esc(roundLabel(batch.round_key))}</option>`)
+  const key = currentKey || (batches[0] && batches[0].round_key) || "";
+  ui.roundTrigger.textContent = key ? roundLabel(key) : "--:--";
+
+  const hour = key ? Number(key.slice(6, 8)) : 0;
+  if (state.roundPeriod === null) state.roundPeriod = hour < 12 ? 0 : 1;
+  renderRoundPanel();
+}
+
+function renderRoundPanel() {
+  const batches = dayBatches();
+  const periods = [
+    { id: 0, label: "00:00 - 12:00" },
+    { id: 1, label: "12:00 - 24:00" },
+  ];
+  ui.roundPeriods.innerHTML = periods
+    .map((period) => `<button type="button" class="round-opt${state.roundPeriod === period.id ? " is-active" : ""}"
+      data-period="${period.id}" role="option" aria-selected="${state.roundPeriod === period.id}">${period.label}</button>`)
     .join("");
-  if (currentRoundKey) ui.roundSelect.value = currentRoundKey;
+
+  const currentKey = state.board && state.board.batch ? state.board.batch.round_key : "";
+  const hours = batches
+    .map((batch) => ({ key: batch.round_key, hour: Number(batch.round_key.slice(6, 8)) }))
+    .filter((entry) => (state.roundPeriod === 0 ? entry.hour < 12 : entry.hour >= 12))
+    .sort((left, right) => left.hour - right.hour);
+
+  ui.roundHours.innerHTML = hours.length
+    ? hours.map((entry) => `<button type="button" class="round-opt${entry.key === currentKey ? " is-active" : ""}"
+        data-round="${esc(entry.key)}" role="option" aria-selected="${entry.key === currentKey}">${roundLabel(entry.key)}</button>`).join("")
+    : '<span class="settings-item-desc" style="padding:8px 10px;">该时段暂无数据</span>';
+}
+
+function openRoundPicker() {
+  ui.roundPanel.hidden = false;
+  ui.roundTrigger.setAttribute("aria-expanded", "true");
+  renderRoundPanel();
+}
+
+function closeRoundPicker() {
+  if (!ui || !ui.roundPanel) return;
+  ui.roundPanel.hidden = true;
+  ui.roundTrigger.setAttribute("aria-expanded", "false");
+}
+
+function toggleRoundPicker() {
+  if (ui.roundPanel.hidden) openRoundPicker();
+  else closeRoundPicker();
 }
 
 function selectTab(tab) {
@@ -559,21 +799,19 @@ async function loadBoard() {
       },
     });
     state.board = data;
-    // 成功一次就存一份，供整轮失败时兜底
     writeCache(boardCacheName(), data);
     hideCacheBanner();
     ui.updateTime.textContent = `数据更新于 ${fmtTime(data.batch && data.batch.collected_at)}`;
-    fillRoundSelect(data.batch ? data.batch.round_key : null);
+    renderRoundPicker(data.batch ? data.batch.round_key : null);
     renderBoard(data);
   } catch (error) {
-    // 3 次都失败：有缓存就先展示上一次的数据，并在顶部提示
     const cached = readCache(boardCacheName());
     if (cached && cached.data) {
       state.board = cached.data;
       showCacheBanner();
       const when = cached.data.batch ? cached.data.batch.collected_at : "";
       ui.updateTime.textContent = `数据更新于 ${fmtTime(when)}（缓存）`;
-      fillRoundSelect(cached.data.batch ? cached.data.batch.round_key : null);
+      renderRoundPicker(cached.data.batch ? cached.data.batch.round_key : null);
       renderBoard(cached.data);
     } else {
       ui.updateTime.textContent = "数据加载失败";
@@ -623,8 +861,7 @@ function renderPlatform(items, platformCode) {
 }
 
 /**
- * 单平台条目：整行可点，点击打开详情弹层（不再直接跳转原网页）。
- * “前往平台查看原网页”的入口放在弹层底部，保留原来的跳转能力。
+ * 单平台条目：整行可点，打开详情弹层（含该词条历史趋势）。
  */
 function platformRow(item, index) {
   const hot = fmtHot(item.hot_value);
@@ -690,7 +927,6 @@ function renderEmpty(message) {
     <p class="state-desc">${esc(message)}</p></div>`;
 }
 
-/** 统一错误标题：带上 HTTP 状态码，方便排查（网络异常时没有状态码） */
 function errorTitle(error) {
   const status = error && error.status ? `(状态码: ${error.status})` : "";
   return `数据加载失败${status}`;
@@ -733,13 +969,28 @@ function openItem(index) {
   const item = items[index];
   if (!item) return;
 
+  itemCtx.item = item;
+  itemCtx.platform = state.tab;
+  itemCtx.days = 7;
+  itemCtx.metric = settings.metric;
+  itemCtx.trend = null;
   itemCtx.lastFocus = document.activeElement;
+
+  resetDrag(ui.itemCard);
+  renderItemModal();
+  showOverlay(ui.itemModal);
+  ui.itemClose.focus();
+  loadItemTrend();
+}
+
+function renderItemModal() {
+  const item = itemCtx.item;
   const href = safeUrl(item.url);
   const hot = fmtHot(item.hot_value);
 
   ui.itemBody.innerHTML = `
-    <h2 class="modal-title" id="itemTitle">${esc(item.title)}</h2>
-    <p class="modal-meta">${esc(platformName(state.tab))} 热榜 · 第 ${item.rank} 名</p>
+    <h2 class="modal-title" id="itemTitle" data-drag-handle>${esc(item.title)}</h2>
+    <p class="modal-meta">${esc(platformName(itemCtx.platform))} 热榜 · 第 ${item.rank} 名</p>
     <div class="item-stats">
       <div class="item-stat">
         <span class="item-stat-label">平台内排名</span>
@@ -750,17 +1001,151 @@ function openItem(index) {
         <strong class="item-stat-value">${esc(hot || "—")}</strong>
       </div>
     </div>
+    <div class="trend-bar">
+      <div class="seg" role="group" aria-label="时间范围">
+        ${[1, 7, 30].map((day) => `<button type="button" class="seg-btn${day === itemCtx.days ? " is-active" : ""}"
+          data-item-days="${day}">${day} 天</button>`).join("")}
+      </div>
+      <div class="seg" role="group" aria-label="指标">
+        <button type="button" class="seg-btn${itemCtx.metric === "rank" ? " is-active" : ""}"
+          data-item-metric="rank">排名</button>
+        <button type="button" class="seg-btn${itemCtx.metric === "heat" ? " is-active" : ""}"
+          data-item-metric="heat">热度</button>
+      </div>
+    </div>
+    <div class="chart-wrap" id="itemChartWrap"><p class="chart-empty">正在加载趋势…</p></div>
     ${href
       ? `<a class="btn-primary" href="${esc(href)}" target="_blank" rel="noopener noreferrer">前往平台查看原网页</a>`
       : `<span class="btn-primary is-disabled" aria-disabled="true">暂无原网页链接</span>`}
   `;
+}
 
-  showOverlay(ui.itemModal);
-  ui.itemClose.focus();
+function updateItemControls() {
+  for (const button of ui.itemBody.querySelectorAll("[data-item-days]")) {
+    button.classList.toggle("is-active", Number(button.dataset.itemDays) === itemCtx.days);
+  }
+  for (const button of ui.itemBody.querySelectorAll("[data-item-metric]")) {
+    button.classList.toggle("is-active", button.dataset.itemMetric === itemCtx.metric);
+  }
+}
+
+async function loadItemTrend() {
+  const wrap = ui.itemBody.querySelector("#itemChartWrap");
+  if (!wrap) return;
+  wrap.innerHTML = '<p class="chart-empty">正在加载趋势…</p>';
+
+  const params = new URLSearchParams({
+    platform: itemCtx.platform,
+    title: itemCtx.item.title,
+    days: String(itemCtx.days),
+  });
+  if (itemCtx.item.title_norm) params.set("title_norm", itemCtx.item.title_norm);
+
+  try {
+    itemCtx.trend = await api(`/api/trend?${params.toString()}`);
+    drawItemTrend();
+  } catch (error) {
+    wrap.innerHTML = `<p class="chart-empty">趋势加载失败：${esc(error.message)}</p>`;
+  }
+}
+
+async function drawItemTrend() {
+  const wrap = ui.itemBody.querySelector("#itemChartWrap");
+  if (!wrap) return;
+
+  const points = (itemCtx.trend && itemCtx.trend.points) || [];
+  if (!points.length) {
+    wrap.innerHTML = '<p class="chart-empty">暂无历史数据（该词条还没有更早的记录）。</p>';
+    return;
+  }
+
+  const metric = itemCtx.metric;
+  const values = points.map((point) => (metric === "rank" ? point.rank : point.hot_value));
+  if (metric === "heat" && values.every((value) => value === null || value === undefined)) {
+    wrap.innerHTML = '<p class="chart-empty">该平台没有提供热度值，暂时只能看排名。</p>';
+    return;
+  }
+
+  try {
+    await ensureChart();
+  } catch {
+    wrap.innerHTML = '<p class="chart-empty">图表库加载失败，请检查网络后刷新重试。</p>';
+    return;
+  }
+
+  if (itemChart) {
+    itemChart.destroy();
+    itemChart = null;
+  }
+  wrap.innerHTML = '<canvas id="itemTrendChart" aria-label="单平台趋势图"></canvas>';
+  const canvas = wrap.querySelector("canvas");
+  if (!canvas) return;
+
+  const accent = cssVar("--accent", "#e23b3b");
+  const grid = cssVar("--chart-grid", "rgba(0,0,0,0.06)");
+  const muted = cssVar("--muted", "#71757e");
+  const isRank = metric === "rank";
+
+  itemChart = new window.Chart(canvas.getContext("2d"), {
+    type: "line",
+    data: {
+      labels: points.map((point) => fmtShort(point.collected_at)),
+      datasets: [{
+        label: isRank ? "排名" : "热度",
+        data: values,
+        borderColor: accent,
+        backgroundColor: cssVar("--accent-weak", "rgba(226,59,59,0.1)"),
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: accent,
+        tension: settings.chartStyle === "smooth" ? 0.35 : 0,
+        spanGaps: true,
+        fill: true,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (context) => {
+              if (context.parsed.y === null) return "未上榜";
+              return isRank ? `第 ${context.parsed.y} 名` : `热度 ${fmtHot(context.parsed.y)}`;
+            },
+          },
+        },
+      },
+      scales: {
+        y: isRank
+          ? {
+            reverse: true,
+            min: 1,
+            ticks: { precision: 0, color: muted, callback: (value) => `#${value}` },
+            grid: { color: grid },
+          }
+          : {
+            beginAtZero: true,
+            ticks: { color: muted, callback: (value) => fmtHot(value) },
+            grid: { color: grid },
+          },
+        x: {
+          grid: { display: false },
+          ticks: { color: muted, maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+        },
+      },
+    },
+  });
 }
 
 function closeItem() {
   hideOverlay(ui.itemModal);
+  if (itemChart) {
+    itemChart.destroy();
+    itemChart = null;
+  }
   if (itemCtx.lastFocus && itemCtx.lastFocus.focus) itemCtx.lastFocus.focus();
 }
 
@@ -769,6 +1154,7 @@ function closeItem() {
 // ---------------------------------------------------------------------------
 function openSettings() {
   settingsCtx.lastFocus = document.activeElement;
+  resetDrag(ui.settingsCard);
   showOverlay(ui.settings);
   ui.settingsClose.focus();
 }
@@ -790,6 +1176,7 @@ async function openEvent(eventId, eventKey) {
   modalCtx.trend = null;
   modalCtx.lastFocus = document.activeElement;
 
+  resetDrag(ui.modalCard);
   showOverlay(ui.modal);
   ui.modalClose.focus();
   ui.modalBody.innerHTML = `<div class="modal-loading"><span class="spinner" aria-hidden="true"></span>
@@ -852,7 +1239,7 @@ function renderModal() {
     .join("");
 
   ui.modalBody.innerHTML = `
-    <h2 class="modal-title" id="modalTitle">${esc(event.title)}</h2>
+    <h2 class="modal-title" id="modalTitle" data-drag-handle>${esc(event.title)}</h2>
     <p class="modal-meta">首次上榜 ${esc(fmtTime(event.first_seen))} ·
       在榜 ${data.duration_hours} 小时 · 覆盖 ${event.platform_count} 个平台</p>
     <div class="chips">${chips}</div>
@@ -925,12 +1312,12 @@ async function drawTrend() {
       datasets: [{
         label: modalCtx.dimension === "combined" ? "综合排名" : platformName(modalCtx.dimension),
         data: values,
-        borderColor: "#e23b3b",
-        backgroundColor: "rgba(226, 59, 59, 0.10)",
+        borderColor: cssVar("--accent", "#e23b3b"),
+        backgroundColor: cssVar("--accent-weak", "rgba(226,59,59,0.1)"),
         borderWidth: 2,
         pointRadius: 3,
-        pointBackgroundColor: "#e23b3b",
-        tension: 0.25,
+        pointBackgroundColor: cssVar("--accent", "#e23b3b"),
+        tension: settings.chartStyle === "smooth" ? 0.35 : 0,
         spanGaps: true,
         fill: true,
       }],
@@ -949,14 +1336,23 @@ async function drawTrend() {
       },
       scales: {
         y: {
-          reverse: true,           // 名次越小越靠上
+          reverse: true,
           min: 1,
-          ticks: { precision: 0, callback: (value) => `#${value}` },
-          grid: { color: "rgba(0,0,0,0.06)" },
+          ticks: {
+            precision: 0,
+            color: cssVar("--muted", "#71757e"),
+            callback: (value) => `#${value}`,
+          },
+          grid: { color: cssVar("--chart-grid", "rgba(0,0,0,0.06)") },
         },
         x: {
           grid: { display: false },
-          ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8 },
+          ticks: {
+            color: cssVar("--muted", "#71757e"),
+            maxRotation: 0,
+            autoSkip: true,
+            maxTicksLimit: 8,
+          },
         },
       },
     },

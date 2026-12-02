@@ -4,8 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>零号热搜 ZoneHot</title>
-  <meta name="description" content="零号热搜 ZoneHot：每 2 小时聚合全网多个平台热榜，生成跨平台综合榜。">
+  <meta name="description" content="零号热搜 ZoneHot：每小时聚合全网多个平台热榜，生成跨平台综合榜。">
   <meta name="theme-color" content="#ffffff">
+  <script>
+    // 主题要在样式生效前决定，避免刷新时白屏闪一下
+    (function () {
+      try {
+        var raw = localStorage.getItem("zonehot.settings.v1");
+        var theme = raw ? (JSON.parse(raw).theme || "light") : "light";
+        document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e23b3b'/%3E%3Ctext x='16' y='23' font-size='19' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23fff'%3E0%3C/text%3E%3C/svg%3E">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -23,10 +35,16 @@
           <input id="datePicker" class="date-input" type="date" aria-label="选择日期">
         </label>
 
-        <label class="control" id="roundWrap" hidden>
+        <!-- 轮次：两栏级联选择 -->
+        <div class="control round-picker" id="roundWrap" hidden>
           <span class="control-label">轮次</span>
-          <select id="roundSelect" class="round-select" aria-label="选择轮次"></select>
-        </label>
+          <button type="button" class="round-trigger" id="roundTrigger"
+            aria-haspopup="listbox" aria-expanded="false">--:--</button>
+          <div class="round-panel" id="roundPanel" hidden>
+            <div class="round-col" id="roundPeriods" role="listbox" aria-label="选择时段"></div>
+            <div class="round-col round-col-hours" id="roundHours" role="listbox" aria-label="选择整点"></div>
+          </div>
+        </div>
 
         <p class="update-time" id="updateTime">数据加载中…</p>
 
@@ -36,13 +54,12 @@
     </div>
   </header>
 
-  <!-- 网络不佳、正在展示本地缓存时的提示条（由 app.js 控制显示） -->
-  <div class="cache-banner" id="cacheBanner" role="status" aria-live="polite" hidden
-    style="background:#fff8e1;border-bottom:1px solid #f2d98a;color:#8a6a12;font-size:13px;line-height:1.5;padding:8px 16px;text-align:center;">
+  <!-- 网络不佳、正在展示本地缓存时的提示条 -->
+  <div class="cache-banner" id="cacheBanner" role="status" aria-live="polite" hidden>
     当前网络不佳，显示的是缓存数据，请稍后刷新
   </div>
 
-  <!-- 平台标签栏：外层负责横向滚动，内层 tabs-track 负责居中 -->
+  <!-- 平台标签栏：外层负责横向滚动，内层负责居中 -->
   <nav class="tabs" aria-label="榜单切换">
     <div class="tabs-track" id="tabs" role="tablist"></div>
   </nav>
@@ -52,9 +69,9 @@
   </main>
 
   <footer class="site-footer">
-    <p class="footer-note">数据每 2 小时更新一次 · 综合榜由多平台热度加权生成 · 点击条目可查看排名趋势</p>
-    <!-- 版本号唯一来源：app.js 的 APP_VERSION（锁定 v1.0.1，未经要求不得修改） -->
-    <p class="footer-copy">零号科技 ©️2026 | <span data-app-version>v1.0.1</span></p>
+    <p class="footer-note">数据每小时更新一次 · 综合榜由多平台热度加权生成 · 点击条目可查看排名趋势</p>
+    <!-- 版本号唯一来源：app.js 的 APP_VERSION（锁定 v1.1.0，未经要求不得修改） -->
+    <p class="footer-copy">零号科技 ©️2026 | <span data-app-version>v1.1.0</span></p>
   </footer>
 
   <!-- 综合榜条目详情（含趋势图） -->
@@ -66,7 +83,7 @@
     </div>
   </div>
 
-  <!-- 单平台条目详情（排名 / 热度 / 原网页入口） -->
+  <!-- 单平台条目详情（排名 / 热度 / 趋势 / 原网页入口） -->
   <div class="modal" id="itemModal" hidden>
     <div class="modal-backdrop" data-item-close="1"></div>
     <div class="modal-card item-card" role="dialog" aria-modal="true" aria-labelledby="itemTitle">
@@ -81,11 +98,52 @@
     <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <button class="modal-close" id="settingsClose" type="button" aria-label="关闭设置">×</button>
       <div class="settings-layout">
-        <aside class="settings-side">
+        <aside class="settings-side" data-drag-handle>
           <h2 class="settings-title" id="settingsTitle">设置</h2>
-          <p class="settings-version">零号热搜 <span data-app-version>v1.0.1</span></p>
+          <p class="settings-version">零号热搜 <span data-app-version>v1.1.0</span></p>
         </aside>
         <div class="settings-main">
+          <section class="settings-group">
+            <h3 class="settings-group-title">基础设置</h3>
+
+            <div class="settings-row">
+              <div class="settings-row-text">
+                <span class="settings-item-label">曲线样式</span>
+                <span class="settings-item-desc">图表用折线还是平滑曲线</span>
+              </div>
+              <div class="seg" role="group" aria-label="曲线样式">
+                <button type="button" class="seg-btn" data-setting="chartStyle" data-value="line">折线</button>
+                <button type="button" class="seg-btn" data-setting="chartStyle" data-value="smooth">曲线</button>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-row-text">
+                <span class="settings-item-label">默认指标</span>
+                <span class="settings-item-desc">打开详情时先看排名还是热度</span>
+              </div>
+              <div class="seg" role="group" aria-label="默认指标">
+                <button type="button" class="seg-btn" data-setting="metric" data-value="rank">排名</button>
+                <button type="button" class="seg-btn" data-setting="metric" data-value="heat">热度</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-group">
+            <h3 class="settings-group-title">个性化</h3>
+
+            <div class="settings-row">
+              <div class="settings-row-text">
+                <span class="settings-item-label">主题色</span>
+                <span class="settings-item-desc">白天用白色，夜里用黑色</span>
+              </div>
+              <div class="seg" role="group" aria-label="主题色">
+                <button type="button" class="seg-btn" data-setting="theme" data-value="light">白</button>
+                <button type="button" class="seg-btn" data-setting="theme" data-value="dark">黑</button>
+              </div>
+            </div>
+          </section>
+
           <section class="settings-group">
             <h3 class="settings-group-title">关于我们</h3>
             <a class="settings-item" href="https://docs.qq.com/doc/DYWR6VVZkUHpVcmxX"
