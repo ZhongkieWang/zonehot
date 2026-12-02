@@ -19,7 +19,7 @@ name: collect
 on:
   schedule:
     # 每 2 小时（UTC）→ 北京偶数整点
-    - cron: '0 */2 * * *'
+    - cron: '0 * * * *'
   workflow_dispatch:
     inputs:
       platforms:
