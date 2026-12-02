@@ -1,40 +1,29 @@
 /**
  * 零号热搜（ZoneHot）· 只读 API Worker
- * 文号：【ZONE O2026 第13号】 规格：TECH 第 8 节 · WBS T7.1-T7.4
  *
- * 职责：把 Cloudflare D1 包成 4 个只读 JSON 接口给 GitHub Pages 前端用，
- * 前端因此不持有任何数据库凭据（安全边界的关键一环）。
+ * 职责：把 Cloudflare D1 包成只读 JSON 接口给静态站前端使用，
+ * 前端因此不持有任何数据库凭据。
  *
  * 硬约束：
- *   * 只允许 SELECT，源码里不得出现 INSERT / UPDATE / DELETE；
+ *   * 只允许 SELECT；
  *   * D1 通过 Binding 访问（变量名 DB），不使用任何 Token；
- *   * CORS 白名单来自环境变量 ALLOWED_ORIGINS（逗号分隔，
- *     如 "https://yourname.github.io"；本地联调可加 "http://localhost:5173"）；
+ *   * CORS 白名单来自环境变量 ALLOWED_ORIGINS（逗号分隔）；
  *   * 参数非法返回 400、找不到返回 404、内部异常返回 500 且不泄露堆栈。
  *
- * 接口一览（全部返回 snake_case，与 D1 列名一致，减少映射层）：
+ * 接口一览（snake_case，与 D1 列名一致）：
  *
- *   GET /                         服务信息 + 接口清单（浏览器自测用）
- *   GET /api/dates?from=261101&to=261130
- *        → { dates: [{ date, batches: [{ round_key, collected_at, status,
- *                                        event_count, platform_ok }] }] }
- *   GET /api/board?date=261130&batch=latest|26113010&platform=combined|all|<code>
- *        → combined：{ items: [{ rank, event_id, event_key, title, score,
- *                               platform_count, badges: [...], change }] }
- *        → 单平台：  { items: [{ rank, title, hot_value, url, change }] }
- *        → all：     { platforms: [{ code, name, items: [...] }] }
- *   GET /api/event?id=12 或 ?event_key=xxxx
- *        → { event, members, batches_on_list, duration_hours }
- *   GET /api/trend?event_key=xxxx&days=1|7|30
- *        → { event, days, points: [{ round_key, collected_at, rank, score,
- *                                    platform_count, platforms: { weibo: 3 } }] }
+ *   GET /                                  服务信息 + 接口清单
+ *   GET /api/dates?from=YYMMDD&to=YYMMDD
+ *   GET /api/board?date=&batch=&platform=
+ *   GET /api/event?id= 或 ?event_key=
+ *   GET /api/trend?event_key=&days=        事件维度
+ *   GET /api/trend?platform=&title=&days=  单平台词条维度
  *
- * change 的语义（Q7）：与「上一轮可用批次」比较，
- * 正数=名次上升，负数=下降，0=不变，null=上一轮没有（新上榜）。
+ * change：与上一轮批次比较，正数=名次上升，负数=下降，0=持平，null=新上榜。
  */
 
 const JSON_TYPE = "application/json; charset=utf-8";
-const CACHE_SECONDS = 120;        // TECH 8：Worker 加 Cache-Control: max-age=120
+const CACHE_SECONDS = 120;        // 浏览器缓存 120 秒
 const DEFAULT_TOP_N = 50;         // config.TOP_N_SHOW 的兜底值
 const MAX_BATCH_ROWS = 500;       // /api/dates 单次最多返回的轮次数
 const ROUND_KEY_RE = /^\d{8}$/;
@@ -168,6 +157,13 @@ async function readTopN(env) {
   const parsed = Number.parseInt(row?.value ?? "", 10);
   if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_TOP_N;
   return Math.min(parsed, 100);
+}
+
+/** 每轮间隔（小时）：1 = 每小时一轮，2 = 每两小时一轮；用于计算在榜时长 */
+async function readSlotHours(env) {
+  const row = await first(env, "SELECT value FROM config WHERE key = 'ROUND_SLOT_HOURS'");
+  const parsed = Number.parseInt(row?.value ?? "", 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -396,6 +392,7 @@ async function boardPlatform(env, batch, platformCode, platformMap) {
     items: rows.map((row) => ({
       rank: row.rank,
       title: row.title,
+      title_norm: row.title_norm,
       hot_value: row.hot_value,
       url: row.url,
       change: changeOf(row.rank, prevRanks.get(row.title_norm)),
@@ -431,6 +428,7 @@ async function boardAll(env, batch, platforms) {
     grouped.get(row.platform_code).push({
       rank: row.rank,
       title: row.title,
+      title_norm: row.title_norm,
       hot_value: row.hot_value,
       url: row.url,
       change: changeOf(row.rank, prevRanks.get(`${row.platform_code}|${row.title_norm}`)),
@@ -475,6 +473,7 @@ async function handleEvent(url, env) {
     [event.id],
   );
   const batchesOnList = Number(countRow?.total || 0);
+  const slotHours = await readSlotHours(env);
 
   const latest = await first(
     env,
@@ -505,9 +504,9 @@ async function handleEvent(url, env) {
       last_rank: latest?.rank ?? event.last_rank,
       last_score: latest?.score ?? event.last_score,
     },
-    // 在榜时长 = 上榜批次数 × 2 小时（Q8）
+    // 在榜时长 = 上榜批次数 × 每轮间隔（1 小时或 2 小时，取自 config）
     batches_on_list: batchesOnList,
-    duration_hours: batchesOnList * 2,
+    duration_hours: batchesOnList * slotHours,
     members: members.map((member) => ({
       platform: member.platform_code,
       rank: member.rank,
@@ -522,13 +521,23 @@ async function handleEvent(url, env) {
 // GET /api/trend
 // ---------------------------------------------------------------------------
 async function handleTrend(url, env) {
-  const key = url.searchParams.get("event_key");
-  if (!key) throw badRequest("missing_event_key", "缺少 event_key");
-
   const daysParam = Number.parseInt(url.searchParams.get("days") || "7", 10);
   if (!ALLOWED_DAYS.has(daysParam)) {
     throw badRequest("invalid_days", "days 只能是 1 / 7 / 30");
   }
+
+  // 单平台词条维度：?platform=weibo&title=...
+  const platformCode = url.searchParams.get("platform");
+  const title = url.searchParams.get("title");
+  if (platformCode && title) {
+    return await trendByItem(env, platformCode, title, url.searchParams.get("title_norm"), daysParam);
+  }
+  if (platformCode || title) {
+    throw badRequest("incomplete_item", "platform 与 title 需要同时提供");
+  }
+
+  const key = url.searchParams.get("event_key");
+  if (!key) throw badRequest("missing_event_key", "缺少 event_key（或 platform + title）");
 
   const event = await first(
     env,
@@ -584,19 +593,77 @@ async function handleTrend(url, env) {
   };
 }
 
+/**
+ * 单平台词条历史：同一平台、同一标题（优先用归一化标题）在各轮的名次与热度。
+ * 同一轮里若出现多条同名，只取名次最好的那条。
+ */
+async function trendByItem(env, platformCode, title, titleNorm, days) {
+  const { map } = await loadPlatforms(env);
+  if (!map.has(platformCode)) {
+    throw badRequest("unknown_platform", `未知平台：${platformCode}`);
+  }
+
+  const cleanTitle = String(title).trim();
+  if (!cleanTitle || cleanTitle.length > 200) {
+    throw badRequest("invalid_title", "title 长度需在 1-200 之间");
+  }
+
+  const norm = titleNorm ? String(titleNorm).trim().slice(0, 300) : "";
+  const cutoff = beijingIso(Date.now() - days * 24 * 3600 * 1000);
+
+  const rows = norm
+    ? await all(
+        env,
+        `SELECT r.batch_id, r.rank, r.hot_value, b.round_key, b.collected_at
+           FROM raw_items r
+           JOIN batches b ON b.id = r.batch_id
+          WHERE r.platform_code = ? AND r.title_norm = ? AND b.collected_at >= ?
+          ORDER BY b.collected_at`,
+        [platformCode, norm, cutoff],
+      )
+    : await all(
+        env,
+        `SELECT r.batch_id, r.rank, r.hot_value, b.round_key, b.collected_at
+           FROM raw_items r
+           JOIN batches b ON b.id = r.batch_id
+          WHERE r.platform_code = ? AND r.title = ? AND b.collected_at >= ?
+          ORDER BY b.collected_at`,
+        [platformCode, cleanTitle, cutoff],
+      );
+
+  const byBatch = new Map();
+  for (const row of rows) {
+    const previous = byBatch.get(row.batch_id);
+    if (!previous || row.rank < previous.rank) byBatch.set(row.batch_id, row);
+  }
+
+  return {
+    platform: platformCode,
+    title: cleanTitle,
+    days,
+    points: [...byBatch.values()].map((row) => ({
+      round_key: row.round_key,
+      collected_at: row.collected_at,
+      rank: row.rank,
+      hot_value: row.hot_value,
+    })),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // GET /
 // ---------------------------------------------------------------------------
 function serviceInfo() {
   return {
     service: "zonehot-api",
-    version: 1,
-    note: "只读接口；数据来自 Cloudflare D1，每 2 小时更新一轮",
+    version: "v1.1.0",
+    note: "只读接口；数据来自 Cloudflare D1，默认每小时更新一轮",
     endpoints: [
       "/api/dates?from=YYMMDD&to=YYMMDD",
       "/api/board?date=YYMMDD&batch=latest&platform=combined|all|<code>",
       "/api/event?id=<int> 或 ?event_key=<key>",
       "/api/trend?event_key=<key>&days=1|7|30",
+      "/api/trend?platform=<code>&title=<文本>&days=1|7|30",
     ],
   };
 }
