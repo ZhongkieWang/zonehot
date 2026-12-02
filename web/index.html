@@ -43,13 +43,16 @@
           <div class="round-panel" id="roundPanel" hidden>
             <div class="round-col" id="roundPeriods" role="listbox" aria-label="选择时段"></div>
             <div class="round-col round-col-hours" id="roundHours" role="listbox" aria-label="选择整点"></div>
+            <div class="round-foot">
+              <span class="round-current" id="roundCurrent">--:--</span>
+              <button type="button" class="round-close" id="roundClose">关闭</button>
+            </div>
           </div>
         </div>
 
         <p class="update-time" id="updateTime">数据加载中…</p>
 
-        <button type="button" class="settings-btn" id="settingsBtn"
-          aria-haspopup="dialog" aria-controls="settings">设置</button>
+        <a class="settings-btn" href="./settings.html" aria-label="打开设置页">设置</a>
       </div>
     </div>
   </header>
@@ -70,8 +73,8 @@
 
   <footer class="site-footer">
     <p class="footer-note">数据每小时更新一次 · 综合榜由多平台热度加权生成 · 点击条目可查看排名趋势</p>
-    <!-- 版本号唯一来源：app.js 的 APP_VERSION（锁定 v1.1.0，未经要求不得修改） -->
-    <p class="footer-copy">零号科技 ©️2026 | <span data-app-version>v1.1.0</span></p>
+    <!-- 版本号唯一来源：app.js 的 APP_VERSION（锁定 v1.1.1，未经要求不得修改） -->
+    <p class="footer-copy">零号科技 ©️2026 | <span data-app-version>v1.1.1</span></p>
   </footer>
 
   <!-- 综合榜条目详情（含趋势图） -->
@@ -89,74 +92,6 @@
     <div class="modal-card item-card" role="dialog" aria-modal="true" aria-labelledby="itemTitle">
       <button class="modal-close" id="itemClose" type="button" aria-label="关闭">×</button>
       <div class="item-body" id="itemBody"></div>
-    </div>
-  </div>
-
-  <!-- 设置 -->
-  <div class="settings" id="settings" hidden>
-    <div class="settings-backdrop" data-settings-close="1"></div>
-    <div class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <button class="modal-close" id="settingsClose" type="button" aria-label="关闭设置">×</button>
-      <div class="settings-layout">
-        <aside class="settings-side" data-drag-handle>
-          <h2 class="settings-title" id="settingsTitle">设置</h2>
-          <p class="settings-version">零号热搜 <span data-app-version>v1.1.0</span></p>
-        </aside>
-        <div class="settings-main">
-          <section class="settings-group">
-            <h3 class="settings-group-title">基础设置</h3>
-
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <span class="settings-item-label">曲线样式</span>
-                <span class="settings-item-desc">图表用折线还是平滑曲线</span>
-              </div>
-              <div class="seg" role="group" aria-label="曲线样式">
-                <button type="button" class="seg-btn" data-setting="chartStyle" data-value="line">折线</button>
-                <button type="button" class="seg-btn" data-setting="chartStyle" data-value="smooth">曲线</button>
-              </div>
-            </div>
-
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <span class="settings-item-label">默认指标</span>
-                <span class="settings-item-desc">打开详情时先看排名还是热度</span>
-              </div>
-              <div class="seg" role="group" aria-label="默认指标">
-                <button type="button" class="seg-btn" data-setting="metric" data-value="rank">排名</button>
-                <button type="button" class="seg-btn" data-setting="metric" data-value="heat">热度</button>
-              </div>
-            </div>
-          </section>
-
-          <section class="settings-group">
-            <h3 class="settings-group-title">个性化</h3>
-
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <span class="settings-item-label">主题色</span>
-                <span class="settings-item-desc">白天用白色，夜里用黑色</span>
-              </div>
-              <div class="seg" role="group" aria-label="主题色">
-                <button type="button" class="seg-btn" data-setting="theme" data-value="light">白</button>
-                <button type="button" class="seg-btn" data-setting="theme" data-value="dark">黑</button>
-              </div>
-            </div>
-          </section>
-
-          <section class="settings-group">
-            <h3 class="settings-group-title">关于我们</h3>
-            <a class="settings-item" href="https://docs.qq.com/doc/DYWR6VVZkUHpVcmxX"
-              target="_blank" rel="noopener noreferrer">
-              <span class="settings-item-text">
-                <span class="settings-item-label">更新日志</span>
-                <span class="settings-item-desc">查看每个版本的新增、修复与优化</span>
-              </span>
-              <span class="settings-item-arrow" aria-hidden="true">›</span>
-            </a>
-          </section>
-        </div>
-      </div>
     </div>
   </div>
 

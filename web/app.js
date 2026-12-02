@@ -23,11 +23,11 @@ export const API_BASE = "https://api.zonehot.top";
 /**
  * 版本号（锁定）
  * ---------------------------------------------------------------------------
- * 当前版本：v1.1.0
+ * 当前版本：v1.1.1
  * 规则：除非用户在指令中明确要求升级版本号，否则禁止修改这个值。
  *      页面上所有版本展示（页脚、设置页）都从这里注入。
  */
-export const APP_VERSION = "v1.1.0";
+export const APP_VERSION = "v1.1.1";
 
 /** 13 个平台（顺序固定；code 必须与 D1 platforms.code 相同） */
 export const PLATFORMS = [
@@ -108,8 +108,6 @@ const itemCtx = {
   lastFocus: null,
 };
 
-const settingsCtx = { lastFocus: null };
-
 // ---------------------------------------------------------------------------
 // 偏好设置
 // ---------------------------------------------------------------------------
@@ -130,16 +128,6 @@ function loadSettings() {
   }
 }
 
-function saveSettings(patch) {
-  settings = { ...settings, ...patch };
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch {
-    // 隐私模式或容量满：仅当次生效，不阻断页面
-  }
-  applySettings();
-}
-
 function applySettings() {
   const root = document.documentElement;
   root.dataset.theme = settings.theme;
@@ -150,17 +138,7 @@ function applySettings() {
   } catch {
     // 忽略
   }
-  renderSettingsControls();
   redrawCharts();
-}
-
-function renderSettingsControls() {
-  if (!ui || !ui.settings) return;
-  for (const button of ui.settings.querySelectorAll("[data-setting]")) {
-    const active = settings[button.dataset.setting] === button.dataset.value;
-    button.classList.toggle("is-active", active);
-    button.setAttribute("aria-pressed", String(active));
-  }
 }
 
 function redrawCharts() {
@@ -272,7 +250,7 @@ function setBusy(busy) {
 // 弹层基础
 // ---------------------------------------------------------------------------
 function updateBodyLock() {
-  const anyOpen = !ui.modal.hidden || !ui.itemModal.hidden || !ui.settings.hidden;
+  const anyOpen = !ui.modal.hidden || !ui.itemModal.hidden;
   document.body.classList.toggle("modal-open", anyOpen);
 }
 
@@ -477,6 +455,8 @@ async function boot() {
     roundPanel: document.getElementById("roundPanel"),
     roundPeriods: document.getElementById("roundPeriods"),
     roundHours: document.getElementById("roundHours"),
+    roundCurrent: document.getElementById("roundCurrent"),
+    roundClose: document.getElementById("roundClose"),
     updateTime: document.getElementById("updateTime"),
     modal: document.getElementById("modal"),
     modalCard: document.querySelector("#modal .modal-card"),
@@ -486,10 +466,6 @@ async function boot() {
     itemCard: document.querySelector("#itemModal .modal-card"),
     itemBody: document.getElementById("itemBody"),
     itemClose: document.getElementById("itemClose"),
-    settings: document.getElementById("settings"),
-    settingsCard: document.querySelector("#settings .settings-card"),
-    settingsBtn: document.getElementById("settingsBtn"),
-    settingsClose: document.getElementById("settingsClose"),
     cacheBanner: document.getElementById("cacheBanner"),
   };
 
@@ -501,7 +477,6 @@ async function boot() {
   bindEvents();
   enableDrag(ui.modal, ui.modalCard);
   enableDrag(ui.itemModal, ui.itemCard);
-  enableDrag(ui.settings, ui.settingsCard);
   await refreshDates();
 }
 
@@ -535,6 +510,9 @@ function bindEvents() {
     event.stopPropagation();
     toggleRoundPicker();
   });
+  // 面板内的点击不要冒泡到 document：
+  // 选项重渲染后原节点会脱离 DOM，document 上的“点外面关闭”会误判。
+  ui.roundPanel.addEventListener("click", (event) => event.stopPropagation());
   ui.roundPeriods.addEventListener("click", (event) => {
     const option = event.target.closest("[data-period]");
     if (!option) return;
@@ -548,9 +526,11 @@ function bindEvents() {
     closeRoundPicker();
     loadBoard();
   });
+  ui.roundClose.addEventListener("click", closeRoundPicker);
   document.addEventListener("click", (event) => {
     if (ui.roundPanel.hidden) return;
-    if (event.target.closest("#roundWrap")) return;
+    const target = event.target;
+    if (target && target.closest && target.closest("#roundWrap")) return;
     closeRoundPicker();
   });
 
@@ -627,15 +607,6 @@ function bindEvents() {
     }
   });
 
-  // 设置
-  ui.settingsBtn.addEventListener("click", openSettings);
-  ui.settingsClose.addEventListener("click", closeSettings);
-  ui.settings.addEventListener("click", (event) => {
-    if (event.target.dataset.settingsClose) closeSettings();
-    const button = event.target.closest("[data-setting]");
-    if (button) saveSettings({ [button.dataset.setting]: button.dataset.value });
-  });
-
   // Esc：按打开顺序逐层关闭
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
@@ -647,10 +618,6 @@ function bindEvents() {
       closeItem();
       return;
     }
-    if (!ui.settings.hidden) {
-      closeSettings();
-      return;
-    }
     if (!ui.modal.hidden) closeModal();
   });
 
@@ -659,8 +626,12 @@ function bindEvents() {
     window.addEventListener("resize", () => {
       resetDrag(ui.modalCard);
       resetDrag(ui.itemCard);
-      resetDrag(ui.settingsCard);
       closeRoundPicker();
+    });
+    // 从设置页返回（含浏览器后退缓存）时重新读取偏好，立刻生效
+    window.addEventListener("pageshow", () => {
+      settings = loadSettings();
+      applySettings();
     });
   }
 }
@@ -752,6 +723,9 @@ function renderRoundPanel() {
     ? hours.map((entry) => `<button type="button" class="round-opt${entry.key === currentKey ? " is-active" : ""}"
         data-round="${esc(entry.key)}" role="option" aria-selected="${entry.key === currentKey}">${roundLabel(entry.key)}</button>`).join("")
     : '<span class="settings-item-desc" style="padding:8px 10px;">该时段暂无数据</span>';
+
+  const selectedKey = state.batch !== "latest" ? state.batch : currentKey;
+  ui.roundCurrent.textContent = selectedKey ? `当前：${roundLabel(selectedKey)}` : "当前：--:--";
 }
 
 function openRoundPicker() {
@@ -1147,21 +1121,6 @@ function closeItem() {
     itemChart = null;
   }
   if (itemCtx.lastFocus && itemCtx.lastFocus.focus) itemCtx.lastFocus.focus();
-}
-
-// ---------------------------------------------------------------------------
-// 设置
-// ---------------------------------------------------------------------------
-function openSettings() {
-  settingsCtx.lastFocus = document.activeElement;
-  resetDrag(ui.settingsCard);
-  showOverlay(ui.settings);
-  ui.settingsClose.focus();
-}
-
-function closeSettings() {
-  hideOverlay(ui.settings);
-  if (settingsCtx.lastFocus && settingsCtx.lastFocus.focus) settingsCtx.lastFocus.focus();
 }
 
 // ---------------------------------------------------------------------------

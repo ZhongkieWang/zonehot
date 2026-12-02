@@ -193,12 +193,15 @@ button { font: inherit; color: inherit; }
 
 .settings-btn {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
   border: 1px solid var(--line);
   background: var(--card);
   border-radius: 999px;
   padding: 7px 16px;
   font-size: 13px;
   color: var(--title-2);
+  text-decoration: none;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
@@ -281,6 +284,36 @@ button { font: inherit; color: inherit; }
 }
 
 .round-opt:disabled { opacity: 0.4; cursor: default; }
+
+/* 面板底部：当前选中 + 明确关闭按钮 */
+.round-foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.round-current {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.round-close {
+  border: 0;
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.round-close:hover { background: var(--surface-3); color: var(--text); }
 
 /* ------------------------------------------------------------------ 标签 */
 .tabs {
@@ -603,15 +636,13 @@ a.mini-title:hover { color: var(--accent); }
 }
 
 /* ---------------------------------------------------------------- 弹层 */
-.modal[hidden],
-.settings[hidden] { display: none; }
+.modal[hidden] { display: none; }
 
 /*
  * 居中：用 flex + margin:auto，而不是 grid/inset。
  * 旧写法在部分 Safari 上会让卡片跑到左上角，这里用最稳的定位四件套。
  */
-.modal,
-.settings {
+.modal {
   position: fixed;
   top: 0;
   right: 0;
@@ -624,10 +655,7 @@ a.mini-title:hover { color: var(--accent); }
   padding: 20px;
 }
 
-.settings { z-index: 110; }
-
-.modal-backdrop,
-.settings-backdrop {
+.modal-backdrop {
   position: absolute;
   top: 0;
   right: 0;
@@ -637,8 +665,7 @@ a.mini-title:hover { color: var(--accent); }
   backdrop-filter: blur(2px);
 }
 
-.modal-card,
-.settings-card {
+.modal-card {
   position: relative;
   margin: auto;
   background: var(--card);
@@ -646,26 +673,17 @@ a.mini-title:hover { color: var(--accent); }
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: var(--shadow-md);
-  /* 拖拽位移只改变 transform，不影响居中布局 */
-  transform: translate(var(--drag-x, 0px), var(--drag-y, 0px));
-}
-
-.modal-card {
   width: min(760px, 100%);
   max-height: min(86vh, 860px);
   overflow-y: auto;
   padding: 26px 26px 22px;
+  /* 拖拽位移只改变 transform，不影响居中布局 */
+  transform: translate(var(--drag-x, 0px), var(--drag-y, 0px));
 }
 
 .item-card { width: min(600px, 100%); }
 
-.settings-card {
-  width: min(880px, 100%);
-  max-height: min(86vh, 760px);
-  overflow-y: auto;
-}
-
-/* 拖拽手柄：标题 / 设置左栏，鼠标与触摸通用 */
+/* 拖拽手柄：弹窗标题栏，鼠标与触摸通用 */
 [data-drag-handle] {
   cursor: grab;
   touch-action: none;
@@ -880,53 +898,102 @@ a.mini-title:hover { color: var(--accent); }
   pointer-events: none;
 }
 
-/* ---------------------------------------------------------------- 设置页 */
-.settings-layout {
+/* ------------------------------------------------------------ 设置独立页 */
+.settings-page {
+  min-height: 100vh;
+  padding-bottom: 0;
+  background: var(--bg);
+}
+
+.settings-shell {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  min-height: 380px;
+  grid-template-columns: 280px minmax(0, 1fr);
+  min-height: 100vh;
+  max-width: 1180px;
+  margin: 0 auto;
 }
 
-.settings-side {
+.settings-nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
   padding: 34px 24px;
+  background: var(--card);
   border-right: 1px solid var(--line);
-  background: var(--surface-2);
-  border-radius: 18px 0 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-.settings-title { margin: 0 0 6px; font-size: 30px; font-weight: 700; letter-spacing: 0.02em; }
-
-.settings-version { margin: 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-.settings-main { padding: 26px 28px 30px; }
-
-.settings-group { margin-bottom: 22px; }
-.settings-group:last-child { margin-bottom: 0; }
-
-.settings-group-title {
-  margin: 0 0 10px;
+.settings-back {
+  width: fit-content;
   font-size: 13px;
-  font-weight: 600;
   color: var(--muted);
-  letter-spacing: 0.04em;
+  text-decoration: none;
 }
+
+.settings-back:hover { color: var(--accent); }
+
+.settings-nav-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.settings-nav-title span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-nav-list { display: grid; gap: 4px; margin-top: 8px; }
+
+.settings-nav-item {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.settings-nav-item:hover { background: var(--surface); color: var(--text); }
+
+.settings-nav-item.is-active {
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.settings-body {
+  position: relative;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 40px 48px 60px;
+  scroll-behavior: smooth;
+}
+
+.settings-section {
+  padding-bottom: 32px;
+  margin-bottom: 30px;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 24px;
+}
+
+.settings-section:last-child { margin-bottom: 0; border-bottom: 0; }
+
+.settings-section-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+
+.settings-section-desc { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
 
 .settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  margin-bottom: 10px;
-}
-
-.settings-row:last-child { margin-bottom: 0; }
-
-.settings-row-text { display: grid; gap: 3px; min-width: 0; }
-
-.settings-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -934,19 +1001,43 @@ a.mini-title:hover { color: var(--accent); }
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  text-decoration: none;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  background: var(--card);
+  margin-bottom: 10px;
 }
 
-.settings-item:hover { border-color: var(--faint); background: var(--surface-2); }
+.settings-row:last-child { margin-bottom: 0; }
 
-.settings-item-text { display: grid; gap: 3px; min-width: 0; }
+.settings-row-text { display: grid; gap: 3px; min-width: 0; }
 
 .settings-item-label { font-size: 15px; font-weight: 500; }
 
 .settings-item-desc { font-size: 12px; color: var(--muted); }
 
-.settings-item-arrow { flex: 0 0 auto; font-size: 22px; line-height: 1; color: var(--faint); }
+.settings-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.settings-link:hover { border-color: var(--faint); background: var(--surface-2); }
+
+.settings-link-arrow { font-size: 20px; color: var(--faint); line-height: 1; }
+
+.settings-meta { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+
+.settings-meta code {
+  background: var(--surface);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
 
 /* ------------------------------------------------------------------ 页脚 */
 /* 固定在屏幕最底部，并给底部安全区留出空间 */
@@ -1060,9 +1151,8 @@ a.mini-title:hover { color: var(--accent); }
 
   .all-grid { grid-template-columns: 1fr; }
 
-  .modal, .settings { padding: 8px; }
+  .modal { padding: 8px; }
   .modal-card { padding: 20px 16px 16px; max-height: 90vh; border-radius: 16px; }
-  .settings-card { max-height: 92vh; }
   .modal-title { font-size: 17px; }
   .chart-wrap { height: 220px; }
 
@@ -1070,17 +1160,28 @@ a.mini-title:hover { color: var(--accent); }
   .item-stat { padding: 12px; }
   .item-stat-value { font-size: 19px; }
 
-  .settings-layout { grid-template-columns: 1fr; min-height: 0; }
-  .settings-side {
-    padding: 20px 18px;
+  /* 设置页在手机上改为上下布局 */
+  .settings-shell { grid-template-columns: 1fr; }
+  .settings-nav {
+    position: static;
+    height: auto;
+    padding: 18px 16px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
-    border-radius: 16px 16px 0 0;
+    gap: 10px;
   }
-  .settings-title { font-size: 24px; }
-  .settings-main { padding: 16px 18px 22px; }
-  .settings-row { padding: 12px; }
-  .settings-item { padding: 14px; }
+  .settings-nav-title { font-size: 18px; }
+  .settings-nav-list {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    gap: 6px;
+  }
+  .settings-nav-item { white-space: nowrap; padding: 8px 12px; }
+  .settings-body { height: auto; overflow: visible; padding: 20px 16px 70px; }
+  .settings-section { padding-bottom: 24px; margin-bottom: 22px; }
+  .settings-section-title { font-size: 19px; }
+  .settings-row, .settings-link { padding: 14px; }
 
   .site-footer { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
   .footer-note { line-height: 1.6; }
