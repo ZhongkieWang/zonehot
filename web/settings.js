@@ -1,7 +1,8 @@
 /**
  * 零号热搜（ZoneHot）· 设置页逻辑
  *
- * 负责三件事：读取/保存偏好、应用主题、左侧导航与右侧内容联动。
+ * 负责三件事：读取/保存偏好、应用主题、左侧标签与右侧面板联动。
+ * 右侧是真正的标签页：同一时间只显示一个面板，不需要滚动定位。
  * 偏好存 localStorage（键 zonehot.settings.v1），首页读取同一份数据。
  */
 
@@ -12,6 +13,8 @@ const DEFAULT_SETTINGS = { chartStyle: "smooth", metric: "rank", theme: "light" 
 const APP_VERSION = "v1.1.1";
 
 let settings = loadSettings();
+let tabs = [];
+let panels = new Map();
 
 function loadSettings() {
   const fallback = { ...DEFAULT_SETTINGS };
@@ -74,39 +77,90 @@ function bindSettingButtons() {
   });
 }
 
-function bindNavigation() {
-  const body = document.getElementById("settingsBody");
-  const buttons = [...document.querySelectorAll("[data-target]")];
-  const sections = [...document.querySelectorAll("[data-section]")];
+/** 只显示一个面板，其余全部隐藏；不滚动、不改变布局高度 */
+function activateTab(id, { focus = false, syncHash = false } = {}) {
+  const target = panels.has(id) ? id : tabs.length ? tabs[0].dataset.target : "";
+  if (!target) return;
 
-  const setActive = (id) => {
-    for (const button of buttons) {
-      const active = button.dataset.target === id;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-current", active ? "true" : "false");
+  for (const tab of tabs) {
+    const active = tab.dataset.target === target;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    if (active && focus) tab.focus();
+  }
+
+  for (const [name, panel] of panels) {
+    const active = name === target;
+    panel.hidden = !active;
+    panel.classList.toggle("is-active", active);
+  }
+
+  if (syncHash && location.hash !== `#${target}`) {
+    try {
+      history.replaceState(null, "", `#${target}`);
+    } catch {
+      // file:// 等场景可能被浏览器拒绝，忽略即可，不影响切换
     }
-  };
+  }
+}
 
-  for (const button of buttons) {
-    button.addEventListener("click", () => {
-      const target = document.getElementById(button.dataset.target);
-      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
-      setActive(button.dataset.target);
+function moveTab(step) {
+  const current = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+  if (current < 0) return;
+  let next = current;
+  if (step === "home") next = 0;
+  else if (step === "end") next = tabs.length - 1;
+  else next = (current + step + tabs.length) % tabs.length;
+  activateTab(tabs[next].dataset.target, { focus: true, syncHash: true });
+}
+
+function bindNavigation() {
+  tabs = [...document.querySelectorAll("[data-target]")];
+  panels = new Map();
+  for (const tab of tabs) {
+    const panel = document.getElementById(`panel-${tab.dataset.target}`);
+    if (panel) panels.set(tab.dataset.target, panel);
+  }
+  if (!tabs.length) return;
+
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+      activateTab(tab.dataset.target, { syncHash: true });
     });
   }
 
-  // 右侧滚动时自动高亮对应菜单（桌面滚内容区，手机滚整页）
-  const updateActive = () => {
-    if (!sections.length) return;
-    let current = sections[0].id;
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top <= 120) current = section.id;
+  // 标签上的方向键 / Home / End 切换，符合 tablist 的无障碍习惯
+  const nav = document.querySelector('[role="tablist"]');
+  if (nav) {
+    nav.addEventListener("keydown", (event) => {
+      const map = {
+        ArrowDown: 1,
+        ArrowRight: 1,
+        ArrowUp: -1,
+        ArrowLeft: -1,
+        Home: "home",
+        End: "end",
+      };
+      if (!(event.key in map)) return;
+      event.preventDefault();
+      moveTab(map[event.key]);
+    });
+  }
+
+  // 支持 settings.html#personal 这类直达链接，浏览器前进后退也能跟着切
+  const syncFromHash = () => {
+    let id = "";
+    try {
+      id = decodeURIComponent(location.hash.replace(/^#/, ""));
+    } catch {
+      id = "";
     }
-    setActive(current);
+    activateTab(id);
   };
 
-  if (body) body.addEventListener("scroll", updateActive, { passive: true });
-  window.addEventListener("scroll", updateActive, { passive: true });
+  window.addEventListener("hashchange", syncFromHash);
+  syncFromHash();
 }
 
 function init() {

@@ -29,17 +29,25 @@
         设置 - 零号热搜
         <span data-app-version>v1.1.1</span>
       </h1>
-      <nav class="settings-nav-list" aria-label="设置分类">
-        <button type="button" class="settings-nav-item is-active" data-target="basic">基础设置</button>
-        <button type="button" class="settings-nav-item" data-target="personal">个性化</button>
-        <button type="button" class="settings-nav-item" data-target="about">关于我们</button>
+      <nav class="settings-nav-list" role="tablist" aria-label="设置分类" aria-orientation="vertical">
+        <button type="button" class="settings-nav-item is-active" id="tab-basic" role="tab"
+          aria-selected="true" aria-controls="panel-basic" data-target="basic">基础设置</button>
+        <button type="button" class="settings-nav-item" id="tab-personal" role="tab"
+          aria-selected="false" aria-controls="panel-personal" data-target="personal" tabindex="-1">个性化</button>
+        <button type="button" class="settings-nav-item" id="tab-about" role="tab"
+          aria-selected="false" aria-controls="panel-about" data-target="about" tabindex="-1">关于我们</button>
       </nav>
+
+      <!-- 左下角版权：随左侧导航固定在底部 -->
+      <p class="settings-foot">零号科技 ©️2026 | <span data-app-version>v1.1.1</span></p>
     </aside>
 
     <main class="settings-body" id="settingsBody">
-      <section class="settings-section" id="basic" data-section>
-        <h2 class="settings-section-title">基础设置</h2>
-        <p class="settings-section-desc">调整图表的显示方式，修改后立即生效，返回首页也会保持。</p>
+      <!-- 标签页：同一时间只显示一个面板 -->
+      <section class="settings-panel is-active" id="panel-basic" role="tabpanel"
+        aria-labelledby="tab-basic" tabindex="0">
+        <h2 class="settings-panel-title">基础设置</h2>
+        <p class="settings-panel-desc">调整图表的显示方式，修改后立即生效，返回首页也会保持。</p>
 
         <div class="settings-row">
           <div class="settings-row-text">
@@ -64,9 +72,10 @@
         </div>
       </section>
 
-      <section class="settings-section" id="personal" data-section>
-        <h2 class="settings-section-title">个性化</h2>
-        <p class="settings-section-desc">选择你喜欢的配色，白天黑夜都看得舒服。</p>
+      <section class="settings-panel" id="panel-personal" role="tabpanel"
+        aria-labelledby="tab-personal" tabindex="0" hidden>
+        <h2 class="settings-panel-title">个性化</h2>
+        <p class="settings-panel-desc">选择你喜欢的配色，白天黑夜都看得舒服。</p>
 
         <div class="settings-row">
           <div class="settings-row-text">
@@ -80,11 +89,10 @@
         </div>
       </section>
 
-      <section class="settings-section" id="about" data-section>
-        <h2 class="settings-section-title">关于我们</h2>
-        <p class="settings-section-desc">零号热搜把多个平台的热榜汇总到一起，每小时更新一次。</p>
-
-        <p class="settings-meta">当前版本：<code data-app-version>v1.1.1</code></p>
+      <section class="settings-panel" id="panel-about" role="tabpanel"
+        aria-labelledby="tab-about" tabindex="0" hidden>
+        <h2 class="settings-panel-title">关于我们</h2>
+        <p class="settings-panel-desc">零号热搜把多个平台的热榜汇总到一起，每小时更新一次。</p>
 
         <a class="settings-link" href="https://docs.qq.com/doc/DYWR6VVZkUHpVcmxX"
           target="_blank" rel="noopener noreferrer">
@@ -94,8 +102,6 @@
           </span>
           <span class="settings-link-arrow" aria-hidden="true">›</span>
         </a>
-
-        <p class="settings-meta" style="margin-top:16px;">零号科技 ©️2026</p>
       </section>
     </main>
   </div>
