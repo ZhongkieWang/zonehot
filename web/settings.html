@@ -19,7 +19,7 @@
     })();
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e23b3b'/%3E%3Ctext x='16' y='23' font-size='19' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23fff'%3E0%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=1111">
 </head>
 <body class="settings-page">
   <div class="settings-shell">
@@ -37,14 +37,11 @@
         <button type="button" class="settings-nav-item" id="tab-about" role="tab"
           aria-selected="false" aria-controls="panel-about" data-target="about" tabindex="-1">关于我们</button>
       </nav>
-
-      <!-- 左下角版权：随左侧导航固定在底部 -->
-      <p class="settings-foot">零号科技 ©️2026 | <span data-app-version>v1.1.1</span></p>
     </aside>
 
     <main class="settings-body" id="settingsBody">
       <!-- 标签页：同一时间只显示一个面板 -->
-      <section class="settings-panel is-active" id="panel-basic" role="tabpanel"
+      <section class="settings-panel is-active" id="panel-basic" data-panel="basic" role="tabpanel"
         aria-labelledby="tab-basic" tabindex="0">
         <h2 class="settings-panel-title">基础设置</h2>
         <p class="settings-panel-desc">调整图表的显示方式，修改后立即生效，返回首页也会保持。</p>
@@ -72,7 +69,7 @@
         </div>
       </section>
 
-      <section class="settings-panel" id="panel-personal" role="tabpanel"
+      <section class="settings-panel" id="panel-personal" data-panel="personal" role="tabpanel"
         aria-labelledby="tab-personal" tabindex="0" hidden>
         <h2 class="settings-panel-title">个性化</h2>
         <p class="settings-panel-desc">选择你喜欢的配色，白天黑夜都看得舒服。</p>
@@ -89,7 +86,7 @@
         </div>
       </section>
 
-      <section class="settings-panel" id="panel-about" role="tabpanel"
+      <section class="settings-panel" id="panel-about" data-panel="about" role="tabpanel"
         aria-labelledby="tab-about" tabindex="0" hidden>
         <h2 class="settings-panel-title">关于我们</h2>
         <p class="settings-panel-desc">零号热搜把多个平台的热榜汇总到一起，每小时更新一次。</p>
@@ -106,6 +103,6 @@
     </main>
   </div>
 
-  <script type="module" src="./settings.js"></script>
+  <script type="module" src="./settings.js?v=1111"></script>
 </body>
 </html>

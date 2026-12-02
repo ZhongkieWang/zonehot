@@ -77,10 +77,26 @@ function bindSettingButtons() {
   });
 }
 
+function collectPanels() {
+  panels = new Map();
+  for (const node of document.querySelectorAll("[data-panel]")) {
+    panels.set(node.dataset.panel, node);
+  }
+  // 兼容没有 data-panel 的旧结构：按标签目标去找对应面板
+  if (!panels.size) {
+    for (const tab of tabs) {
+      const id = tab.dataset.target;
+      const panel =
+        document.getElementById(`panel-${id}`) || document.getElementById(id);
+      if (panel) panels.set(id, panel);
+    }
+  }
+}
+
 /** 只显示一个面板，其余全部隐藏；不滚动、不改变布局高度 */
 function activateTab(id, { focus = false, syncHash = false } = {}) {
-  const target = panels.has(id) ? id : tabs.length ? tabs[0].dataset.target : "";
-  if (!target) return;
+  if (!tabs.length) return;
+  const target = panels.has(id) ? id : tabs[0].dataset.target;
 
   for (const tab of tabs) {
     const active = tab.dataset.target === target;
@@ -93,6 +109,8 @@ function activateTab(id, { focus = false, syncHash = false } = {}) {
   for (const [name, panel] of panels) {
     const active = name === target;
     panel.hidden = !active;
+    // 双保险：即使外部样式表没加载或命中旧缓存，也能真正隐藏
+    panel.style.display = active ? "" : "none";
     panel.classList.toggle("is-active", active);
   }
 
@@ -117,18 +135,15 @@ function moveTab(step) {
 
 function bindNavigation() {
   tabs = [...document.querySelectorAll("[data-target]")];
-  panels = new Map();
-  for (const tab of tabs) {
-    const panel = document.getElementById(`panel-${tab.dataset.target}`);
-    if (panel) panels.set(tab.dataset.target, panel);
-  }
   if (!tabs.length) return;
+  collectPanels();
 
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => {
-      activateTab(tab.dataset.target, { syncHash: true });
-    });
-  }
+  // 事件委托：即使按钮被重绘，点击依然有效
+  document.addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-target]");
+    if (!tab || !tabs.includes(tab)) return;
+    activateTab(tab.dataset.target, { syncHash: true });
+  });
 
   // 标签上的方向键 / Home / End 切换，符合 tablist 的无障碍习惯
   const nav = document.querySelector('[role="tablist"]');
@@ -171,4 +186,8 @@ function init() {
   bindNavigation();
 }
 
-init();
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
