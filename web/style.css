@@ -93,6 +93,12 @@ body {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
+/* 主题切换：整页的背景、文字、边框统一平滑过渡，避免突兀跳变 */
+body,
+body * {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease !important;
+}
+
 body.modal-open { overflow: hidden; }
 
 a { color: inherit; }
@@ -258,6 +264,17 @@ button { font: inherit; color: inherit; }
   gap: 2px;
   max-height: 268px;
   overflow-y: auto;
+  /* 隐藏选择区的滚动条，滚动能力保留 */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.round-col::-webkit-scrollbar,
+.round-col::-webkit-scrollbar-track,
+.round-col::-webkit-scrollbar-thumb {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .round-col-hours { border-left: 1px solid var(--line); }
@@ -343,6 +360,9 @@ button { font: inherit; color: inherit; }
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 0;
   background: transparent;
   padding: 8px 12px;
@@ -353,6 +373,19 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
+
+/* 平台图标：18px 内联 SVG，不依赖外部资源 */
+.tab-icon {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.tab-text { line-height: 1; }
+
+/* 仅图标模式：收窄内边距，避免标签过宽 */
+.tabs[data-icon-mode="icon"] .tab { padding: 8px 9px; }
 
 .tab:hover { background: var(--surface); color: var(--text); }
 
@@ -1003,6 +1036,7 @@ a.mini-title:hover { color: var(--accent); }
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  flex-wrap: wrap;
   padding: 16px 18px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1013,6 +1047,10 @@ a.mini-title:hover { color: var(--accent); }
 .settings-row:last-child { margin-bottom: 0; }
 
 .settings-row-text { display: grid; gap: 3px; min-width: 0; }
+
+/* 三个选项的分段选择器在窄屏可换行并靠右 */
+.settings-row .seg { margin-left: auto; }
+.settings-row .seg-btn { white-space: nowrap; }
 
 .settings-item-label { font-size: 15px; font-weight: 500; }
 
@@ -1084,6 +1122,24 @@ a.mini-title:hover { color: var(--accent); }
 /* ------------------------------------------------------------------ 响应式 */
 @media (max-width: 900px) {
   .all-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+  /* 小屏：超长标题最多两行，超出省略，避免撑破行高 */
+  .rank-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mini-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
 }
 
 @media (max-width: 720px) {
@@ -1186,5 +1242,7 @@ a.mini-title:hover { color: var(--accent); }
   .skeleton-row { animation: none; }
   .spinner { animation: none; }
   .settings-panel { animation: none; }
+  body,
+  body * { transition: none !important; }
   * { scroll-behavior: auto !important; }
 }

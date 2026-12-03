@@ -54,6 +54,38 @@ const TABS = [
   { id: "all", label: "全部平台" },
 ];
 
+/**
+ * 平台图标：品牌色圆角方块 + 单字标记，全部内联 SVG。
+ * 不引入任何图标库，也不依赖外部图片请求。
+ */
+const PLATFORM_ICONS = {
+  combined: { text: "综", color: "#e23b3b" },
+  weibo: { text: "微", color: "#e6162d" },
+  douyin: { text: "抖", color: "#161823" },
+  baidu: { text: "百", color: "#2932e1" },
+  zhihu: { text: "知", color: "#0084ff" },
+  bilibili: { text: "B", color: "#fb7299" },
+  toutiao: { text: "头", color: "#f04142" },
+  tieba: { text: "贴", color: "#3385ff" },
+  newsqq: { text: "腾", color: "#1479d7" },
+  netease: { text: "易", color: "#d9271e" },
+  sina: { text: "新", color: "#d52b2b" },
+  thepaper: { text: "澎", color: "#d0021b" },
+  kuaishou: { text: "快", color: "#ff5000" },
+  hupu: { text: "虎", color: "#d7000f" },
+  all: { text: "全", color: "#6b7280" },
+};
+
+function platformIconSvg(id) {
+  const icon = PLATFORM_ICONS[id];
+  if (!icon) return "";
+  return `<svg class="tab-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+    <rect width="24" height="24" rx="7" fill="${icon.color}"></rect>
+    <text x="12" y="17" text-anchor="middle" font-size="13" font-weight="600" fill="#ffffff"
+      font-family="system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif">${icon.text}</text>
+  </svg>`;
+}
+
 const CHART_SOURCES = [
   "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js",
   "https://unpkg.com/chart.js@4.4.1/dist/chart.umd.min.js",
@@ -74,7 +106,12 @@ const VIEW_KEY = "zonehot.view.v1";
 
 /* 用户偏好：曲线样式、默认指标、主题色 */
 const SETTINGS_KEY = "zonehot.settings.v1";
-const DEFAULT_SETTINGS = { chartStyle: "smooth", metric: "rank", theme: "light" };
+const DEFAULT_SETTINGS = {
+  chartStyle: "smooth",
+  metric: "rank",
+  theme: "light",
+  platformIcon: "both",
+};
 
 const state = {
   dates: [],        // [{ date, batches: [...] }]
@@ -124,6 +161,9 @@ function loadSettings() {
       chartStyle: parsed.chartStyle === "line" ? "line" : "smooth",
       metric: parsed.metric === "heat" ? "heat" : "rank",
       theme: parsed.theme === "dark" ? "dark" : "light",
+      platformIcon: ["text", "icon", "both"].includes(parsed.platformIcon)
+        ? parsed.platformIcon
+        : "both",
     };
   } catch {
     return fallback;
@@ -281,6 +321,8 @@ function resetDrag(card) {
 
 function enableDrag(overlay, card) {
   overlay.addEventListener("pointerdown", (event) => {
+    // 移动端禁用拖拽，避免与页面滑动、误触冲突；桌面端保持原样
+    if (window.matchMedia("(max-width: 767px)").matches) return;
     const handle = event.target.closest("[data-drag-handle]");
     if (!handle || !overlay.contains(handle)) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
@@ -489,11 +531,18 @@ function applyVersion() {
 }
 
 function buildTabs() {
+  const mode = settings.platformIcon;
+  const showIcon = mode === "icon" || mode === "both";
+  const showText = mode === "text" || mode === "both";
   ui.tabs.innerHTML = TABS.map((tab) => {
     const active = tab.id === state.tab;
+    const icon = showIcon ? platformIconSvg(tab.id) : "";
+    const text = showText ? `<span class="tab-text">${esc(tab.label)}</span>` : "";
     return `<button type="button" class="tab${active ? " is-active" : ""}" data-tab="${esc(tab.id)}"
-      role="tab" aria-selected="${active}">${esc(tab.label)}</button>`;
+      role="tab" aria-selected="${active}" aria-label="${esc(tab.label)}"
+      title="${esc(tab.label)}">${icon}${text}</button>`;
   }).join("");
+  ui.tabs.dataset.iconMode = mode;
 }
 
 function bindEvents() {
@@ -641,6 +690,7 @@ function bindEvents() {
     window.addEventListener("pageshow", () => {
       settings = loadSettings();
       applySettings();
+      buildTabs();
     });
     // 离开页面时再存一次，兜住刷新、后退等没有点击链接的情况
     window.addEventListener("pagehide", saveViewState);
@@ -767,7 +817,7 @@ function renderRoundPicker(currentKey) {
   ui.roundTrigger.textContent = key ? roundLabel(key) : "--:--";
 
   const hour = key ? Number(key.slice(6, 8)) : 0;
-  if (state.roundPeriod === null) state.roundPeriod = hour < 12 ? 0 : 1;
+  if (state.roundPeriod === null) state.roundPeriod = hour <= 12 ? 0 : 1;
   renderRoundPanel();
 }
 
@@ -775,7 +825,7 @@ function renderRoundPanel() {
   const batches = dayBatches();
   const periods = [
     { id: 0, label: "00:00 - 12:00" },
-    { id: 1, label: "12:00 - 24:00" },
+    { id: 1, label: "13:00 - 24:00" },
   ];
   ui.roundPeriods.innerHTML = periods
     .map((period) => `<button type="button" class="round-opt${state.roundPeriod === period.id ? " is-active" : ""}"
@@ -785,7 +835,7 @@ function renderRoundPanel() {
   const currentKey = state.board && state.board.batch ? state.board.batch.round_key : "";
   const hours = batches
     .map((batch) => ({ key: batch.round_key, hour: Number(batch.round_key.slice(6, 8)) }))
-    .filter((entry) => (state.roundPeriod === 0 ? entry.hour < 12 : entry.hour >= 12))
+    .filter((entry) => (state.roundPeriod === 0 ? entry.hour <= 12 : entry.hour >= 13))
     .sort((left, right) => left.hour - right.hour);
 
   ui.roundHours.innerHTML = hours.length

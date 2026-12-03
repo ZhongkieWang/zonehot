@@ -19,7 +19,7 @@
     })();
   </script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23e23b3b'/%3E%3Ctext x='16' y='23' font-size='19' font-family='system-ui,sans-serif' font-weight='700' text-anchor='middle' fill='%23fff'%3E0%3C/text%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./style.css?v=112">
+  <link rel="stylesheet" href="./style.css?v=1121">
 </head>
 <body class="settings-page">
   <div class="settings-shell">
@@ -84,6 +84,18 @@
             <button type="button" class="seg-btn" data-setting="theme" data-value="dark">黑</button>
           </div>
         </div>
+
+        <div class="settings-row">
+          <div class="settings-row-text">
+            <span class="settings-item-label">展示应用图标</span>
+            <span class="settings-item-desc">顶部平台标签显示图标、文字或两者都显示</span>
+          </div>
+          <div class="seg" role="group" aria-label="展示应用图标">
+            <button type="button" class="seg-btn" data-setting="platformIcon" data-value="text">仅文字</button>
+            <button type="button" class="seg-btn" data-setting="platformIcon" data-value="icon">仅图标</button>
+            <button type="button" class="seg-btn" data-setting="platformIcon" data-value="both">都展示</button>
+          </div>
+        </div>
       </section>
 
       <section class="settings-panel" id="panel-about" data-panel="about" role="tabpanel"
@@ -103,6 +115,6 @@
     </main>
   </div>
 
-  <script type="module" src="./settings.js?v=112"></script>
+  <script type="module" src="./settings.js?v=1121"></script>
 </body>
 </html>
