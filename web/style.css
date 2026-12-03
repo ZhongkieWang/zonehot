@@ -490,7 +490,7 @@ a.rank-title:hover { color: var(--accent); }
 .change.is-up { color: var(--up); }
 .change.is-down { color: var(--down); }
 .change.is-new { color: var(--accent); }
-.change.is-flat { color: var(--faint); }
+.change.is-flat { color: var(--muted); font-weight: 500; }
 
 /* ------------------------------------------------------------ 全部平台 */
 .all-grid {

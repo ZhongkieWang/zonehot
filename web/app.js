@@ -23,11 +23,11 @@ export const API_BASE = "https://api.zonehot.top";
 /**
  * 版本号（锁定）
  * ---------------------------------------------------------------------------
- * 当前版本：v1.1.1
+ * 当前版本：v1.1.2
  * 规则：除非用户在指令中明确要求升级版本号，否则禁止修改这个值。
  *      页面上所有版本展示（页脚、设置页）都从这里注入。
  */
-export const APP_VERSION = "v1.1.1";
+export const APP_VERSION = "v1.1.2";
 
 /** 13 个平台（顺序固定；code 必须与 D1 platforms.code 相同） */
 export const PLATFORMS = [
@@ -69,6 +69,8 @@ const CHART_SOURCES = [
 const RETRY_TIMES = 2;
 const RETRY_DELAY_MS = 2000;
 const CACHE_PREFIX = "zonehot.cache.v1.";
+/* 浏览状态（平台标签 / 日期 / 轮次）存在 sessionStorage：返回首页时恢复 */
+const VIEW_KEY = "zonehot.view.v1";
 
 /* 用户偏好：曲线样式、默认指标、主题色 */
 const SETTINGS_KEY = "zonehot.settings.v1";
@@ -235,7 +237,7 @@ export function renderChange(change) {
   }
   if (change > 0) return `<span class="change is-up" title="较上一轮上升 ${change} 位">↑${change}</span>`;
   if (change < 0) return `<span class="change is-down" title="较上一轮下降 ${-change} 位">↓${-change}</span>`;
-  return '<span class="change is-flat" title="与上一轮持平">—</span>';
+  return '<span class="change is-flat" title="与上一轮排名相同">持平</span>';
 }
 
 function platformName(code) {
@@ -505,6 +507,13 @@ function bindEvents() {
     selectDate(toYYMMDD(ui.datePicker.value));
   });
 
+  // 跳转设置页前先记住当前浏览状态，返回首页时再恢复
+  document.addEventListener("click", (event) => {
+    if (event.target && event.target.closest && event.target.closest('a[href*="settings.html"]')) {
+      saveViewState();
+    }
+  });
+
   // 轮次：两栏级联
   ui.roundTrigger.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -633,6 +642,8 @@ function bindEvents() {
       settings = loadSettings();
       applySettings();
     });
+    // 离开页面时再存一次，兜住刷新、后退等没有点击链接的情况
+    window.addEventListener("pagehide", saveViewState);
   }
 }
 
@@ -653,18 +664,14 @@ async function refreshDates() {
       renderEmpty("还没有采集数据。系统每小时跑一轮，稍后再来看看。");
       return;
     }
-    const today = todayYYMMDD();
-    const hasToday = state.dates.some((day) => day.date === today);
-    await selectDate(hasToday ? today : state.dates[0].date);
+    await loadInitialSelection();
   } catch (error) {
     const cached = readCache("dates");
     if (cached && Array.isArray(cached.data) && cached.data.length) {
       state.dates = cached.data;
       showCacheBanner();
       ui.updateTime.textContent = "网络不佳，已载入缓存";
-      const today = todayYYMMDD();
-      const hasToday = state.dates.some((day) => day.date === today);
-      await selectDate(hasToday ? today : state.dates[0].date);
+      await loadInitialSelection();
       return;
     }
     renderFatal(error);
@@ -679,6 +686,68 @@ async function selectDate(date) {
   closeRoundPicker();
   renderRoundPicker(null);
   await loadBoard();
+}
+
+/** 记录当前浏览状态，跳转设置页或离开页面时写入 sessionStorage */
+function saveViewState() {
+  if (!state.date) return;
+  try {
+    sessionStorage.setItem(VIEW_KEY, JSON.stringify({
+      date: state.date,
+      tab: state.tab,
+      batch: state.batch,
+      roundPeriod: state.roundPeriod,
+      savedAt: Date.now(),
+    }));
+  } catch {
+    // 隐私模式下存不了就跳过，不影响正常浏览
+  }
+}
+
+function readViewState() {
+  try {
+    const raw = sessionStorage.getItem(VIEW_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 恢复上次的日期 / 平台标签 / 轮次；数据已不存在的部分退回默认值 */
+function applyViewState(saved) {
+  const date = String(saved.date || "");
+  if (!date || !state.dates.some((day) => day.date === date)) return false;
+
+  const day = state.dates.find((item) => item.date === date);
+  const batches = (day && day.batches) || [];
+  let batch = saved.batch === "latest" ? "latest" : String(saved.batch || "latest");
+  if (batch !== "latest" && !batches.some((item) => item.round_key === batch)) {
+    batch = "latest";
+  }
+
+  state.date = date;
+  state.batch = batch;
+  state.roundPeriod = saved.roundPeriod === 0 || saved.roundPeriod === 1
+    ? saved.roundPeriod
+    : null;
+
+  ui.datePicker.value = fromYYMMDD(date);
+  closeRoundPicker();
+
+  const tab = TABS.some((item) => item.id === saved.tab) ? saved.tab : "combined";
+  selectTab(tab); // 内部会按 state 里的日期与轮次加载榜单
+  return true;
+}
+
+/** 首次进入：优先恢复上次浏览状态，否则回到今天 */
+async function loadInitialSelection() {
+  const saved = readViewState();
+  if (saved && applyViewState(saved)) return;
+  const today = todayYYMMDD();
+  const hasToday = state.dates.some((day) => day.date === today);
+  await selectDate(hasToday ? today : state.dates[0].date);
 }
 
 function dayBatches() {

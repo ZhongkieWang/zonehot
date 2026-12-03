@@ -9,8 +9,8 @@
 const SETTINGS_KEY = "zonehot.settings.v1";
 const DEFAULT_SETTINGS = { chartStyle: "smooth", metric: "rank", theme: "light" };
 
-/** 版本号：必须与 web/app.js 的 APP_VERSION 保持一致（锁定 v1.1.1） */
-const APP_VERSION = "v1.1.1";
+/** 版本号：必须与 web/app.js 的 APP_VERSION 保持一致（锁定 v1.1.2） */
+const APP_VERSION = "v1.1.2";
 
 let settings = loadSettings();
 let tabs = [];
