@@ -374,12 +374,13 @@ button { font: inherit; color: inherit; }
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-/* 平台图标：18px 内联 SVG，不依赖外部资源 */
+/* 平台图标：16px 内联 SVG，透明背景，颜色统一取当前主题的文字色 */
 .tab-icon {
   display: block;
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
+  color: var(--text);
 }
 
 .tab-text { line-height: 1; }
