@@ -935,7 +935,6 @@ async function loadBoard() {
 // ---------------------------------------------------------------------------
 let pollTimer = 0;
 let pollBusy = false;
-let flashTimer = 0;
 
 function startPolling() {
   if (pollTimer) return;
@@ -1010,7 +1009,7 @@ async function pollForUpdates() {
   }
 }
 
-/** 静默替换榜单：不显示骨架屏，直接重绘列表并极短淡入 */
+/** 静默替换榜单：不显示骨架屏，直接重绘当前视图 */
 function applySilentBoard(data) {
   state.batch = "latest";
   state.board = data;
@@ -1019,20 +1018,9 @@ function applySilentBoard(data) {
   ui.updateTime.textContent = `数据更新于 ${fmtTime(data.batch && data.batch.collected_at)}`;
   renderRoundPicker(data.batch ? data.batch.round_key : null);
   renderBoard(data);
-  flashBoard();
-}
-
-/** 列表整体极短淡入，替代 FLIP，避免节点错乱 */
-function flashBoard() {
-  const view = ui.view;
-  if (flashTimer) clearTimeout(flashTimer);
-  view.classList.remove("is-refreshing");
-  void view.offsetWidth;
-  view.classList.add("is-refreshing");
-  flashTimer = window.setTimeout(() => {
-    view.classList.remove("is-refreshing");
-    flashTimer = 0;
-  }, 400);
+  if (state.tab !== "combined" && state.tab !== "all") {
+    console.log("单平台自动更新成功");
+  }
 }
 
 function renderBoard(data) {
