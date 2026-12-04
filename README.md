@@ -39,26 +39,13 @@ GitHub Pages（原生 HTML / CSS / JS + Chart.js CDN，无构建）
 
 | 路径 | 说明 |
 |---|---|
-| `web/index.html` | 首页入口 |
-| `web/settings/index.html` | 设置页入口（`/settings/`） |
-| `web/settings.html` | 旧设置地址的兼容跳转页 |
-| `web/assets/css/style.css` | 全站样式与主题变量 |
-| `web/assets/js/app.js` | 首页逻辑：榜单、趋势、设置、自动刷新 |
-| `web/assets/js/settings.js` | 设置页逻辑 |
-| `web/assets/img/logo.png` | 站点图标 |
-| `collector/main.py` | 采集与写库调度入口 |
-| `collector/sources/` | 各平台采集器与 DailyHotApi 封装 |
-| `collector/merge.py` | 标题归一化、关键词、合并、综合分 |
-| `collector/archive.py` | TXT 渲染、Fernet 加密、归档路径 |
-| `collector/d1.py` | D1 REST 写入封装 |
-| `sql/schema.sql` | 数据库结构（7 张表） |
-| `sql/seed.sql` | 平台与参数初始数据 |
-| `worker/src/index.js` | 只读 API Worker |
-| `data/` | 加密归档，按年 / 月 / 日 / 小时存放 |
-| `tests/fixtures/` | 各平台响应样例，便于离线调试解析 |
-| `decrypt.py` / `decrypt.bat` | 本地解密归档的小工具 |
-| `.github/workflows/collect.yml` | 定时采集与归档 |
-| `.github/workflows/pages.yml` | 发布 `web/` 到 GitHub Pages |
+| `web/` | 前端静态站点（首页、设置页、样式与脚本） |
+| `collector/` | 采集、合并、加密归档 |
+| `worker/` | 只读 API |
+| `sql/` | D1 表结构与初始数据 |
+| `data/` | 加密归档 |
+| `.github/workflows/` | 定时采集与 Pages 发布 |
+| `decrypt.py` / `decrypt.bat` | 本地解密工具 |
 
 ## 数据与合并规则
 
