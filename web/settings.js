@@ -14,8 +14,8 @@ const DEFAULT_SETTINGS = {
   platformIcon: "both",
 };
 
-/** 版本号：必须与 web/app.js 的 APP_VERSION 保持一致（锁定 v1.1.2） */
-const APP_VERSION = "v1.1.2";
+/** 版本号：必须与 web/app.js 的 APP_VERSION 保持一致（锁定 v1.1.3） */
+const APP_VERSION = "v1.1.3";
 
 let settings = loadSettings();
 let tabs = [];

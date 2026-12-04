@@ -290,6 +290,11 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  /* 高矮固定：无论当天有没有数据，两个时段按钮尺寸完全一致 */
+  display: flex;
+  align-items: center;
+  height: 36px;
+  width: 100%;
 }
 
 .round-opt:hover { background: var(--surface); color: var(--text); }
@@ -427,6 +432,14 @@ button { font: inherit; color: inherit; }
 }
 
 .rank-row:first-child { border-top: 0; }
+
+/* 静默刷新时，名次变化的词条滑动到新位置（FLIP 动画） */
+.rank-row.is-flipping {
+  position: relative;
+  z-index: 2;
+  will-change: transform;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
 
 .rank-row[data-event-id],
 .rank-row.is-clickable {

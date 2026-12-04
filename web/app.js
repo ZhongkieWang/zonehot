@@ -23,11 +23,11 @@ export const API_BASE = "https://api.zonehot.top";
 /**
  * 版本号（锁定）
  * ---------------------------------------------------------------------------
- * 当前版本：v1.1.2
+ * 当前版本：v1.1.3
  * 规则：除非用户在指令中明确要求升级版本号，否则禁止修改这个值。
  *      页面上所有版本展示（页脚、设置页）都从这里注入。
  */
-export const APP_VERSION = "v1.1.2";
+export const APP_VERSION = "v1.1.3";
 
 /** 13 个平台（顺序固定；code 必须与 D1 platforms.code 相同） */
 export const PLATFORMS = [
@@ -100,6 +100,14 @@ const RETRY_DELAY_MS = 2000;
 const CACHE_PREFIX = "zonehot.cache.v1.";
 /* 浏览状态（平台标签 / 日期 / 轮次）存在 sessionStorage：返回首页时恢复 */
 const VIEW_KEY = "zonehot.view.v1";
+/*
+ * 自动轮询：常规 30 分钟一次；整点后 01–05 分是数据落库窗口，
+ * 此时缩短为 2 分钟一次，尽快看到新轮次。
+ */
+const POLL_INTERVAL_MS = 30 * 60 * 1000;
+const POLL_BURST_MS = 2 * 60 * 1000;
+const POLL_BURST_FROM = 1;
+const POLL_BURST_TO = 5;
 
 /* 用户偏好：曲线样式、默认指标、主题色 */
 const SETTINGS_KEY = "zonehot.settings.v1";
@@ -519,6 +527,7 @@ async function boot() {
   enableDrag(ui.modal, ui.modalCard);
   enableDrag(ui.itemModal, ui.itemCard);
   await refreshDates();
+  startPolling();
 }
 
 function applyVersion() {
@@ -689,9 +698,13 @@ function bindEvents() {
       settings = loadSettings();
       applySettings();
       buildTabs();
+      startPolling();
     });
     // 离开页面时再存一次，兜住刷新、后退等没有点击链接的情况
-    window.addEventListener("pagehide", saveViewState);
+    window.addEventListener("pagehide", () => {
+      saveViewState();
+      stopPolling();
+    });
   }
 }
 
@@ -913,6 +926,141 @@ async function loadBoard() {
   }
 }
 
+// ---------------------------------------------------------------------------
+// 自动轮询：静默检查最新轮次，只有今天且未锁定具体轮次时才替换
+// ---------------------------------------------------------------------------
+let pollTimer = 0;
+let pollBusy = false;
+
+function startPolling() {
+  if (pollTimer) return;
+  schedulePoll();
+}
+
+function stopPolling() {
+  if (!pollTimer) return;
+  clearTimeout(pollTimer);
+  pollTimer = 0;
+}
+
+function schedulePoll() {
+  pollTimer = window.setTimeout(async () => {
+    pollTimer = 0;
+    await pollForUpdates();
+    schedulePoll();
+  }, nextPollDelay());
+}
+
+/**
+ * 下一次检查的等待时间：
+ * - 当前处于整点后 01–05 分：2 分钟后继续检查；
+ * - 其他时间：最多等 30 分钟，并尽量对齐到下一个整点后 01 分，
+ *   保证每个整点的数据落库窗口都能被覆盖到。
+ */
+function nextPollDelay() {
+  const now = new Date();
+  const minute = now.getMinutes();
+  if (minute >= POLL_BURST_FROM && minute <= POLL_BURST_TO) return POLL_BURST_MS;
+
+  const next = new Date(now);
+  next.setHours(now.getHours() + 1, POLL_BURST_FROM, 0, 0);
+  return Math.min(POLL_INTERVAL_MS, next.getTime() - now.getTime());
+}
+
+async function pollForUpdates() {
+  if (pollBusy || document.hidden) return;
+  if (!state.date || state.date !== todayYYMMDD()) return;
+  if (state.batch !== "latest") return;
+
+  const date = state.date;
+  const tab = state.tab;
+  pollBusy = true;
+  try {
+    const datesData = await api("/api/dates", { retries: 0 });
+    // 请求期间用户切了日期 / 标签 / 轮次，直接放弃这次刷新
+    if (state.date !== date || state.tab !== tab || state.batch !== "latest") return;
+
+    const dates = Array.isArray(datesData.dates) ? datesData.dates : [];
+    const today = dates.find((day) => day.date === date);
+    const batches = (today && today.batches) || [];
+    if (!batches.length) return;
+    state.dates = dates;
+
+    const latestKey = batches
+      .map((batch) => String(batch.round_key))
+      .sort()
+      .pop();
+    const shownKey = state.board && state.board.batch ? state.board.batch.round_key : "";
+    if (!latestKey || latestKey === shownKey) return;
+
+    const params = new URLSearchParams({ date, batch: "latest", platform: tab });
+    const data = await api(`/api/board?${params.toString()}`, { retries: 0 });
+    if (state.date !== date || state.tab !== tab || state.batch !== "latest") return;
+    const nextKey = data.batch ? data.batch.round_key : "";
+    if (!nextKey || nextKey === shownKey) return;
+    applySilentBoard(data);
+  } catch {
+    // 轮询失败静默忽略，不弹窗、不清屏
+  } finally {
+    pollBusy = false;
+  }
+}
+
+/** 静默替换榜单：不显示骨架屏，只更新节点和右上角时间 */
+function applySilentBoard(data) {
+  const before = captureRowPositions();
+  state.board = data;
+  writeCache(boardCacheName(), data);
+  hideCacheBanner();
+  ui.updateTime.textContent = `数据更新于 ${fmtTime(data.batch && data.batch.collected_at)}`;
+  renderRoundPicker(data.batch ? data.batch.round_key : null);
+  renderBoard(data);
+  playFlip(before);
+}
+
+function captureRowPositions() {
+  const positions = new Map();
+  for (const row of ui.view.querySelectorAll(".rank-row[data-row-key]")) {
+    positions.set(row.dataset.rowKey, row.getBoundingClientRect().top);
+  }
+  return positions;
+}
+
+/** FLIP：让同一条词条从旧位置平滑滑到新位置 */
+function playFlip(before) {
+  if (!before.size) return;
+  for (const row of ui.view.querySelectorAll(".rank-row[data-row-key]")) {
+    const oldTop = before.get(row.dataset.rowKey);
+    if (oldTop === undefined) continue;
+    const delta = oldTop - row.getBoundingClientRect().top;
+    if (Math.abs(delta) < 1) continue;
+
+    if (row.__flipTimer) clearTimeout(row.__flipTimer);
+    row.style.transform = `translateY(${delta}px)`;
+    void row.offsetHeight; // 先让起点生效，再加过渡
+    row.classList.add("is-flipping");
+    row.style.transform = "translateY(0)";
+
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      if (row.__flipTimer) {
+        clearTimeout(row.__flipTimer);
+        row.__flipTimer = 0;
+      }
+      row.classList.remove("is-flipping");
+      row.style.transform = "";
+      row.removeEventListener("transitionend", onEnd);
+    };
+    const onEnd = (event) => {
+      if (event.propertyName === "transform") finish();
+    };
+    row.addEventListener("transitionend", onEnd);
+    row.__flipTimer = window.setTimeout(finish, 700);
+  }
+}
+
 function renderBoard(data) {
   if (state.tab === "combined") renderCombined(data.items || []);
   else if (state.tab === "all") renderAll(data.platforms || []);
@@ -933,6 +1081,7 @@ function combinedRow(item) {
     .join("");
   return `<li class="rank-row" role="button" tabindex="0"
       data-event-id="${esc(item.event_id)}" data-event-key="${esc(item.event_key)}"
+      data-row-key="${esc(item.event_key || item.event_id)}"
       aria-label="${esc(item.title)}，第 ${item.rank} 名，点击查看趋势">
     <span class="rank-num${rankClass(item.rank)}">${item.rank}</span>
     <div class="rank-main">
@@ -957,7 +1106,7 @@ function renderPlatform(items, platformCode) {
 function platformRow(item, index) {
   const hot = fmtHot(item.hot_value);
   return `<li class="rank-row is-static is-clickable" role="button" tabindex="0"
-      data-item-index="${index}"
+      data-item-index="${index}" data-row-key="t:${esc(item.title)}"
       aria-label="${esc(item.title)}，第 ${item.rank} 名，点击查看详情">
     <span class="rank-num${rankClass(item.rank)}">${item.rank}</span>
     <div class="rank-main"><p class="rank-title">${esc(item.title)}</p></div>
