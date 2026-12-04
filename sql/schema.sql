@@ -1,8 +1,8 @@
 -- ============================================================================
 -- 零号热搜（ZoneHot）· Cloudflare D1 数据库结构
--- 文号：【ZONE O2026 第13号】
--- 规格来源：技术文档 TECH v1.0 第 7 节；R1 决策 Q1（跨轮匹配）、Q3（轮次标识）、
---           Q8（在榜时长）、Q9（条数上限 / event_scores 全量）、Q10（错误日志不入库）
+-- 
+-- 规格来源：数据库设计 v1.0 第 7 节；跨轮匹配与轮次标识、
+--           在榜时长、条数上限 / event_scores 全量、错误日志不入库
 -- 目标库：Cloudflare D1（SQLite 兼容）
 --
 -- 执行方式（二选一）：
@@ -11,16 +11,16 @@
 --
 -- 全局约定：
 --   1) 时间一律北京时间 ISO 8601，带 +08:00，例：2026-11-29T14:00:00+08:00
---   2) round_key = YYMMDDHH（北京时间，偶数小时槽位，见 Q3）；batches.id 为自增整数，
+--   2) round_key = YYMMDDHH；batches.id 为自增整数，
 --      采集端写入的 batch_id 均指 batches.id
---   3) 只增不删：不设计任何删除路径（PRD 第 6 节「D1 全量永久保留」）
+--   3) 只增不删：不设计任何删除路径（产品要求「D1 全量永久保留」）
 --   4) 布尔一律 INTEGER 0/1
 --   5) 采集端读取平台的顺序：platforms.sort_order；权重与开关改这里，不改代码
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
 -- 1. platforms：平台字典（权重、开关、接入方式）
---    前端标签顺序、采集顺序、综合分权重都以此表为准（PRD 第 3 节）
+--    前端标签顺序、采集顺序、综合分权重都以此表为准（平台清单）
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS platforms (
   code        TEXT    PRIMARY KEY,                                   -- 内部标识，如 weibo
@@ -30,13 +30,13 @@ CREATE TABLE IF NOT EXISTS platforms (
   source_type TEXT    NOT NULL CHECK (source_type IN ('official', 'dailyhot', 'disabled')),
   endpoint    TEXT,                                                  -- official：完整 URL
   route       TEXT,                                                  -- dailyhot：路由，如 /toutiao
-  max_items   INTEGER NOT NULL DEFAULT 30 CHECK (max_items > 0),      -- 每平台截断条数，即 N_p（Q9）
+  max_items   INTEGER NOT NULL DEFAULT 30 CHECK (max_items > 0),      -- 每平台截断条数，即 N_p
   sort_order  INTEGER NOT NULL DEFAULT 0,                            -- 采集与标签顺序
   updated_at  TEXT
 );
 
 -- ----------------------------------------------------------------------------
--- 2. config：可调参数（T3.5 参数外置，改这里下一轮生效，代码不得硬编码）
+-- 2. config：可调参数
 -- ----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS config (
   key         TEXT PRIMARY KEY,                                      -- 如 TITLE_SIM_MIN
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS raw_items (
 );
 
 -- ----------------------------------------------------------------------------
--- 5. events：合并后的事件（跨轮身份，Q1）
+-- 5. events：合并后的事件
 --    身份规则：event_key 首次生成后固定不变，后续轮次命中则只更新 last_seen /
 --    rep_title / platform_count / last_* 字段；event_key 不再由 rep_title 重算，
 --    否则代表标题漂移会把同一事件切成多个，趋势断线。
@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS event_members (
 
 -- ----------------------------------------------------------------------------
 -- 7. event_scores：每轮事件综合分与排名
---    Q9 决策：写入本轮全部事件（不限 Top 50），展示层再按 TOP_N_SHOW 截断，
+--     决策：写入本轮全部事件（不限 Top 50），展示层再按 TOP_N_SHOW 截断，
 --    否则排名 51+ 的事件在趋势图里会出现空洞
 --    base_score + bonus 拆分存储，便于事后调参与误合并排查
 -- ----------------------------------------------------------------------------
@@ -134,22 +134,22 @@ CREATE TABLE IF NOT EXISTS event_scores (
 );
 
 -- ============================================================================
--- 索引（TECH 7 规定的全部索引 + 3 个查询路径补充，均标注来由）
+-- 索引（数据库设计 规定的全部索引 + 3 个查询路径补充，均标注来由）
 -- ============================================================================
 
 -- raw_items
 CREATE INDEX IF NOT EXISTS idx_raw_items_platform_time
-  ON raw_items (platform_code, collected_at);              -- TECH 7：按平台取历史
+  ON raw_items (platform_code, collected_at);              -- 数据库设计：按平台取历史
 CREATE INDEX IF NOT EXISTS idx_raw_items_batch
-  ON raw_items (batch_id);                                  -- TECH 7：按轮取全部原始条目
+  ON raw_items (batch_id);                                  -- 数据库设计：按轮取全部原始条目
 CREATE INDEX IF NOT EXISTS idx_raw_items_title_norm
-  ON raw_items (title_norm);                                -- TECH 7：同题回查
+  ON raw_items (title_norm);                                -- 数据库设计：同题回查
 CREATE INDEX IF NOT EXISTS idx_raw_items_batch_platform_rank
   ON raw_items (batch_id, platform_code, rank);             -- 补充：/api/board 平台榜、全部平台视图
 
 -- events（跨轮匹配与趋势）
 CREATE INDEX IF NOT EXISTS idx_events_last_seen
-  ON events (last_seen);                                    -- Q1：48h 回连窗口的主查询路径
+  ON events (last_seen);                                    -- ：48h 回连窗口的主查询路径
 CREATE INDEX IF NOT EXISTS idx_events_first_seen
   ON events (first_seen);                                   -- 补充：按日期统计首上榜
 CREATE INDEX IF NOT EXISTS idx_events_rep_title_norm
@@ -157,13 +157,13 @@ CREATE INDEX IF NOT EXISTS idx_events_rep_title_norm
 
 -- event_members
 CREATE INDEX IF NOT EXISTS idx_event_members_event
-  ON event_members (event_id);                              -- TECH 7：事件覆盖平台
+  ON event_members (event_id);                              -- 数据库设计：事件覆盖平台
 CREATE INDEX IF NOT EXISTS idx_event_members_batch_platform
   ON event_members (batch_id, platform_code);               -- 补充：某轮某平台排名趋势
 
 -- event_scores
 CREATE INDEX IF NOT EXISTS idx_event_scores_batch_rank
-  ON event_scores (batch_id, rank);                         -- TECH 7：综合榜取 Top N
+  ON event_scores (batch_id, rank);                         -- 数据库设计：综合榜取 Top N
 
 -- ============================================================================
 -- 建表后的自检（在 D1 控制台执行，应看到 7 张表 + 10 个索引）：
