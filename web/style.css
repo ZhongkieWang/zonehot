@@ -262,6 +262,8 @@ button { font: inherit; color: inherit; }
   display: grid;
   align-content: start;
   gap: 2px;
+  /* 固定高度：右侧有数据 / 暂无数据时，整个弹窗高度都保持一致 */
+  height: 268px;
   max-height: 268px;
   overflow-y: auto;
   /* 隐藏选择区的滚动条，滚动能力保留 */
