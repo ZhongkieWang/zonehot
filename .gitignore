@@ -26,4 +26,10 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+# 本地内部资料与交付物：不入库
+项目文档/
+零号热搜-v*.zip
+零号热搜-v*/
+*.code-workspace
+
 # 注意：data/ 下的加密归档必须入库，不要在这里忽略 *.txt
