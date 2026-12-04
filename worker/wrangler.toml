@@ -1,5 +1,5 @@
 # 零号热搜（ZoneHot）· 只读 API Worker 的部署描述
-# 文号：【ZONE O2026 第13号】
+# 
 #
 # 说明：本轮是「纯网页端」部署，控制台建 Worker 时并不读取这个文件，
 # 里面的绑定与变量需要在 Dashboard 里手工加一遍（见 worker/README 或对话里的步骤）。
