@@ -705,6 +705,10 @@ function bindEvents() {
       saveViewState();
       stopPolling();
     });
+    // 从后台切回页面时立刻补查一次，避免错过整点更新窗口
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) pollForUpdates();
+    });
   }
 }
 
@@ -927,10 +931,11 @@ async function loadBoard() {
 }
 
 // ---------------------------------------------------------------------------
-// 自动轮询：静默检查最新轮次，只有今天且未锁定具体轮次时才替换
+// 自动轮询：静默检查最新轮次，只有停留在今天时才替换
 // ---------------------------------------------------------------------------
 let pollTimer = 0;
 let pollBusy = false;
+let flashTimer = 0;
 
 function startPolling() {
   if (pollTimer) return;
@@ -970,15 +975,14 @@ function nextPollDelay() {
 async function pollForUpdates() {
   if (pollBusy || document.hidden) return;
   if (!state.date || state.date !== todayYYMMDD()) return;
-  if (state.batch !== "latest") return;
 
   const date = state.date;
   const tab = state.tab;
   pollBusy = true;
   try {
     const datesData = await api("/api/dates", { retries: 0 });
-    // 请求期间用户切了日期 / 标签 / 轮次，直接放弃这次刷新
-    if (state.date !== date || state.tab !== tab || state.batch !== "latest") return;
+    // 请求期间用户切了日期 / 标签，直接放弃这次刷新
+    if (state.date !== date || state.tab !== tab) return;
 
     const dates = Array.isArray(datesData.dates) ? datesData.dates : [];
     const today = dates.find((day) => day.date === date);
@@ -995,7 +999,7 @@ async function pollForUpdates() {
 
     const params = new URLSearchParams({ date, batch: "latest", platform: tab });
     const data = await api(`/api/board?${params.toString()}`, { retries: 0 });
-    if (state.date !== date || state.tab !== tab || state.batch !== "latest") return;
+    if (state.date !== date || state.tab !== tab) return;
     const nextKey = data.batch ? data.batch.round_key : "";
     if (!nextKey || nextKey === shownKey) return;
     applySilentBoard(data);
@@ -1006,65 +1010,37 @@ async function pollForUpdates() {
   }
 }
 
-/** 静默替换榜单：不显示骨架屏，只更新节点和右上角时间 */
+/** 静默替换榜单：不显示骨架屏，直接重绘列表并极短淡入 */
 function applySilentBoard(data) {
-  const before = captureRowPositions();
+  state.batch = "latest";
   state.board = data;
   writeCache(boardCacheName(), data);
   hideCacheBanner();
   ui.updateTime.textContent = `数据更新于 ${fmtTime(data.batch && data.batch.collected_at)}`;
   renderRoundPicker(data.batch ? data.batch.round_key : null);
   renderBoard(data);
-  playFlip(before);
+  flashBoard();
 }
 
-function captureRowPositions() {
-  const positions = new Map();
-  for (const row of ui.view.querySelectorAll(".rank-row[data-row-key]")) {
-    positions.set(row.dataset.rowKey, row.getBoundingClientRect().top);
-  }
-  return positions;
-}
-
-/** FLIP：让同一条词条从旧位置平滑滑到新位置 */
-function playFlip(before) {
-  if (!before.size) return;
-  for (const row of ui.view.querySelectorAll(".rank-row[data-row-key]")) {
-    const oldTop = before.get(row.dataset.rowKey);
-    if (oldTop === undefined) continue;
-    const delta = oldTop - row.getBoundingClientRect().top;
-    if (Math.abs(delta) < 1) continue;
-
-    if (row.__flipTimer) clearTimeout(row.__flipTimer);
-    row.style.transform = `translateY(${delta}px)`;
-    void row.offsetHeight; // 先让起点生效，再加过渡
-    row.classList.add("is-flipping");
-    row.style.transform = "translateY(0)";
-
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      if (row.__flipTimer) {
-        clearTimeout(row.__flipTimer);
-        row.__flipTimer = 0;
-      }
-      row.classList.remove("is-flipping");
-      row.style.transform = "";
-      row.removeEventListener("transitionend", onEnd);
-    };
-    const onEnd = (event) => {
-      if (event.propertyName === "transform") finish();
-    };
-    row.addEventListener("transitionend", onEnd);
-    row.__flipTimer = window.setTimeout(finish, 700);
-  }
+/** 列表整体极短淡入，替代 FLIP，避免节点错乱 */
+function flashBoard() {
+  const view = ui.view;
+  if (flashTimer) clearTimeout(flashTimer);
+  view.classList.remove("is-refreshing");
+  void view.offsetWidth;
+  view.classList.add("is-refreshing");
+  flashTimer = window.setTimeout(() => {
+    view.classList.remove("is-refreshing");
+    flashTimer = 0;
+  }, 400);
 }
 
 function renderBoard(data) {
-  if (state.tab === "combined") renderCombined(data.items || []);
-  else if (state.tab === "all") renderAll(data.platforms || []);
-  else renderPlatform(data.items || [], state.tab);
+  const items = Array.isArray(data.items) ? data.items : [];
+  const platforms = Array.isArray(data.platforms) ? data.platforms : [];
+  if (state.tab === "combined") renderCombined(items);
+  else if (state.tab === "all") renderAll(platforms);
+  else renderPlatform(items, state.tab);
 }
 
 function renderCombined(items) {
@@ -1081,7 +1057,6 @@ function combinedRow(item) {
     .join("");
   return `<li class="rank-row" role="button" tabindex="0"
       data-event-id="${esc(item.event_id)}" data-event-key="${esc(item.event_key)}"
-      data-row-key="${esc(item.event_key || item.event_id)}"
       aria-label="${esc(item.title)}，第 ${item.rank} 名，点击查看趋势">
     <span class="rank-num${rankClass(item.rank)}">${item.rank}</span>
     <div class="rank-main">
@@ -1106,7 +1081,7 @@ function renderPlatform(items, platformCode) {
 function platformRow(item, index) {
   const hot = fmtHot(item.hot_value);
   return `<li class="rank-row is-static is-clickable" role="button" tabindex="0"
-      data-item-index="${index}" data-row-key="t:${esc(item.title)}"
+      data-item-index="${index}"
       aria-label="${esc(item.title)}，第 ${item.rank} 名，点击查看详情">
     <span class="rank-num${rankClass(item.rank)}">${item.rank}</span>
     <div class="rank-main"><p class="rank-title">${esc(item.title)}</p></div>

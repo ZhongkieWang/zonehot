@@ -413,6 +413,14 @@ button { font: inherit; color: inherit; }
 
 .view { min-height: 320px; }
 
+/* 静默刷新：整块列表极短淡入，不做逐条位移动画 */
+.view.is-refreshing { animation: board-fade 0.28s ease; }
+
+@keyframes board-fade {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
 .rank-list {
   list-style: none;
   margin: 0;
@@ -434,14 +442,6 @@ button { font: inherit; color: inherit; }
 }
 
 .rank-row:first-child { border-top: 0; }
-
-/* 静默刷新时，名次变化的词条滑动到新位置（FLIP 动画） */
-.rank-row.is-flipping {
-  position: relative;
-  z-index: 2;
-  will-change: transform;
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1) !important;
-}
 
 .rank-row[data-event-id],
 .rank-row.is-clickable {
@@ -1258,6 +1258,7 @@ a.mini-title:hover { color: var(--accent); }
   .skeleton-row { animation: none; }
   .spinner { animation: none; }
   .settings-panel { animation: none; }
+  .view.is-refreshing { animation: none; }
   body,
   body * { transition: none !important; }
   * { scroll-behavior: auto !important; }
