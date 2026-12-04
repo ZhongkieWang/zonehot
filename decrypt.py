@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """零号热搜（ZoneHot）· 本地解密脚本
-文号：【ZONE O2026 第13号】 规格：TECH 10.4 · WBS T9.2
+本地解密
 
 把仓库里下载下来的加密 TXT 还原成可读的制表符文本。
 
