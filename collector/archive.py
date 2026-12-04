@@ -1,4 +1,4 @@
-"""TXT 归档与 Fernet 加密（TECH 第 10 节 · T5.1-T5.4）。
+"""TXT 归档与 Fernet 加密。
 
 一轮归档产出：
 
@@ -10,15 +10,15 @@
 约定：
 
 * 目录层级 ``20YY / YYMM / YYMMDD / YYMMDDHH`` 全部从 ``round_key`` 推导，
-  hour 为北京时间（Q3 的偶数槽位），跨日/跨月/跨年自动正确；
+  hour 为北京时间，跨日/跨月/跨年自动正确；
 * 文件内容（加密前）是 5 列 TSV，首行表头：
   ``rank / title / hot_value / url / collected_at``，空值留空（连制表符保留）；
 * 加密密钥只从环境变量 ``FERNET_KEY`` 读，绝不落盘、绝不打印；
 * ``_errors.json`` 只在**本轮有失败平台**时写：按天读旧文件、合并本轮条目、
-  整体写回（同一天 12 轮不会互相覆盖，Q10）；
+  整体写回（同一天 12 轮不会互相覆盖）；
 * 写文件用「临时文件 + 原子替换」，避免半截密文。
 
-与 TECH 10.3 的一处实现差异：文档写「先写明文再原地加密」，这里**直接写密文**。
+与 归档流程 的一处实现差异：文档写「先写明文再原地加密」，这里**直接写密文**。
 原因是不让明文在两个系统调用之间出现在磁盘上——崩溃时宁可少一个文件，
 也不要往公开仓库提交明文；对外表现（后缀 .txt、打开是乱码、解密后一致）完全相同。
 """
@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 ARCHIVE_ROOT = "data"
 KEY_ENV_VAR = "FERNET_KEY"
 
-#: TXT 表头（TECH 10.2）
+#: TXT 表头（归档格式）
 COLUMNS = ("rank", "title", "hot_value", "url", "collected_at")
 HEADER_LINE = "\t".join(COLUMNS)
 
@@ -70,7 +70,7 @@ class ArchiveReport:
 
 
 # ---------------------------------------------------------------------------
-# 路径规则（T5.2）
+# 路径规则
 # ---------------------------------------------------------------------------
 def parse_round_key(round_key: str) -> tuple[str, str, str, str]:
     """把 ``YYMMDDHH`` 拆成 (yy, mm, dd, hh) 并做范围校验。"""
@@ -112,7 +112,7 @@ def errors_path(round_key: str, root: str | Path = ARCHIVE_ROOT) -> Path:
 
 
 # ---------------------------------------------------------------------------
-# TXT 内容（T5.1）
+# TXT 内容
 # ---------------------------------------------------------------------------
 def render_txt(items: Iterable[RawItem]) -> str:
     """生成 5 列 TSV 文本（含表头、末尾换行）。"""
@@ -142,7 +142,7 @@ def _clean_cell(value: Any) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 加密（T5.3）
+# 加密
 # ---------------------------------------------------------------------------
 def load_key(env: Optional[Mapping[str, str]] = None) -> str:
     """从环境变量读 FERNET_KEY；缺失或明显非法时抛 :class:`ArchiveError`。"""
@@ -174,7 +174,7 @@ def encrypt_text(text: str, key: str | bytes) -> bytes:
 
 
 def decrypt_bytes(data: bytes, key: str | bytes) -> str:
-    """解密用（本地校验/T9.2 的解密脚本会复用同一套逻辑）。"""
+    """解密用。"""
     try:
         return _fernet(key).decrypt(data).decode("utf-8")
     except ArchiveError:
@@ -194,7 +194,7 @@ def write_encrypted(path: Path, text: str, key: str | bytes) -> int:
 
 
 # ---------------------------------------------------------------------------
-# 错误日志（T5.4 / Q10）
+# 错误日志
 # ---------------------------------------------------------------------------
 def merge_errors(
     round_key: str,

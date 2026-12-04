@@ -1,4 +1,4 @@
-"""DailyHotApi 统一封装（TECH 4.2 · T2.6）。
+"""DailyHotApi 统一封装。
 
 自部署 / 公共镜像的 DailyHotApi，一条路由对应一个平台::
 

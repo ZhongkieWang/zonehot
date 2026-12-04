@@ -1,4 +1,4 @@
-"""Cloudflare D1 写入封装（TECH 第 7 节 · T4.3）。
+"""Cloudflare D1 写入封装。
 
 设计要点：
 

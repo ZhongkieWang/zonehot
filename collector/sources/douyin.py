@@ -1,4 +1,4 @@
-"""抖音热搜采集（TECH 4.1 官方直连 · T2.5）。
+"""抖音热搜采集。
 
 端点：``https://www.douyin.com/aweme/v1/web/hot/search/list/``
 必要头：浏览器 UA + ``Referer: https://www.douyin.com/``

@@ -1,6 +1,6 @@
 """平台采集模块（每个平台一个文件，统一返回 ``base.RawItem``）。
 
-规划（T2.2-T2.6）::
+规划::
 
     official/  zhihu.py  bilibili.py  baidu.py  weibo.py  douyin.py
     dailyhot.py            # 统一封装 DailyHotApi 的 8 个平台

@@ -1,4 +1,4 @@
-"""百度热搜采集（TECH 4.1 官方直连 · T2.4）。
+"""百度热搜采集。
 
 端点：``https://top.baidu.com/api/board?platform=wise&tab=realtime``
 必要头：iPhone UA（PC UA 拿到的结构不同）
@@ -13,7 +13,7 @@ hot_value     ``...content[].hotScore``
 url           ``...content[].url``
 ============  ==================================================
 
-两点与 TECH 4.1 的偏差，已在 2026-11-30 用真实响应核对：
+两点与 平台接口 的偏差，已在 2026-11-30 用真实响应核对：
 
 1. **``hotScore`` 实测已不存在**：整份响应里没有该字段（只有 ``hotTag``
    ``newHotTag``/``newHotName`` 这类角标）。所以百度的 ``hot_value`` 目前恒为

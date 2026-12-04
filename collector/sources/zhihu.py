@@ -1,4 +1,4 @@
-"""知乎热榜采集（TECH 4.1 官方直连 · T2.2）。
+"""知乎热榜采集。
 
 端点：``https://api.zhihu.com/topstory/hot-list?limit=30``
 必要头：普通浏览器 UA
@@ -14,12 +14,12 @@ url           ``data[].target.url``（见下方「URL 修正」）
 
 URL 修正：接口返回的 ``target.url`` 实测是 ``https://api.zhihu.com/questions/<id>``
 （API 地址，浏览器打不开），这里统一换成 ``https://www.zhihu.com/question/<id>``，
-缺 url 时用 ``target.id`` 兜底。TECH 4.1 只写了「取 url」，未料到是 API 域名。
+缺 url 时用 ``target.id`` 兜底。平台接口 只写了「取 url」，未料到是 API 域名。
 
 实现约定（R2）：
 
 * ``fetch()`` 只发一次 GET，默认超时 10s，失败抛 :class:`~.base.SourceError`；
-  重试与并发属于 T2.7（main.py）的职责，本模块不做；
+  重试与并发属于 （main.py）的职责，本模块不做；
 * ``parse()`` 是纯函数：只吃 JSON，不联网、不抛异常，结构不符时记 warning 返回 ``[]``；
 * ``collect()`` = fetch + parse，吞掉一切异常并记 error，返回 ``[]``，绝不阻断整轮；
 * main.py 若需要把失败原因写进 ``_errors.json``，请直接调 ``fetch()`` / ``parse()``

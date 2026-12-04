@@ -1,4 +1,4 @@
-"""B站热搜采集（TECH 4.1 官方直连 · T2.3）。
+"""B站热搜采集。
 
 端点：``https://api.bilibili.com/x/web-interface/search/square?limit=20``
 必要头：浏览器 UA + ``Referer: https://www.bilibili.com``（缺 Referer 会被拒）
@@ -12,11 +12,11 @@ hot_value     ``data.trending.list[].heat_score``（实测存在，如 1245782�
 url           ``keyword`` 拼搜索页地址（接口的 ``uri``/``goto`` 实测为空）
 ============  ==================================================
 
-关于 hot_value：TECH 4.1 只写了「取 keyword、show_name」，但真实响应里每条都带
-``heat_score``。PRD 第 5 节要求「热度值（有则显示）」，有就不该丢，故映射之；
+关于 hot_value：平台接口 只写了「取 keyword、show_name」，但真实响应里每条都带
+``heat_score``。产品要求要求「热度值（有则显示）」，有就不该丢，故映射之；
 字段缺失时 ``RawItem`` 自动落 ``None``，TXT 里留空。
 
-B站接口固定只返回 20 条，对应 ``platforms.max_items = 20``（Q9），
+B站接口固定只返回 20 条，对应 ``platforms.max_items = 20``，
 所以默认 ``limit`` 是 20 而不是 30。
 
 其余约定同 zhihu.py：``fetch()`` 单次 GET（失败抛 ``SourceError``）、``parse()``

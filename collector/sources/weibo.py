@@ -1,4 +1,4 @@
-"""微博热搜采集（TECH 4.1 官方直连 · T2.5）。
+"""微博热搜采集。
 
 端点：``https://weibo.com/ajax/side/hotSearch``
 必要头：浏览器 UA + ``Referer: https://weibo.com/``

@@ -1,23 +1,23 @@
-"""标题归一化、关键词、合并判定与综合分（TECH 第 6 节 · T3.1-T3.4）。
+"""标题归一化、关键词、合并判定与综合分。
 
 本模块是**纯计算**：不联网、不碰 D1、不写文件，输入 ``list[RawItem]``，
 输出可直接落库的事件结构。所有阈值来自 :class:`MergeParams`，
-线上由 ``config`` 表注入（T3.5），本地缺省值与 ``sql/seed.sql`` 一致。
+线上由 ``config`` 表注入，本地缺省值与 ``sql/seed.sql`` 一致。
 
 四个阶段：
 
 1. :func:`normalize_title` —— 去空白 / 全角转半角 / 小写 / 去话题符号 /
-   去标点与 emoji / 合并空格 / 去可配置后缀（TECH 6.1）；
+   去标点与 emoji / 合并空格 / 去可配置后缀（归一化规则）；
 2. :func:`extract_keywords` —— jieba 分词，只留名词/动词/形容词，
-   过滤停用词、单字、纯数字，取 Top K（TECH 6.2）；
+   过滤停用词、单字、纯数字，取 Top K（关键词规则）；
 3. :func:`cluster_events` —— 同轮内**跨平台**两两比较，
    ``关键词交集 >= KEY_OVERLAP_MIN`` 且 ``相似度 >= TITLE_SIM_MIN`` 才并查集合并；
    同平台内部不合并；并查集带「一个簇内每个平台最多一条」的约束，
-   避免 A 平台一条同时连到 B 平台两条、把 B 平台两条也并进同一事件的传递性错误（TECH 6.3）；
+   避免 A 平台一条同时连到 B 平台两条、把 B 平台两条也并进同一事件的传递性错误（合并规则）；
 4. :func:`score_events` —— ``norm=(N_p-rank+1)/N_p``、``score_p=norm×weight``、
-   ``base=Σscore_p``、``bonus=COOC_BONUS×(k-1)``、``score=base+bonus``（TECH 6.4）。
+   ``base=Σscore_p``、``bonus=COOC_BONUS×(k-1)``、``score=base+bonus``（计分规则）。
 
-跨轮身份（Q1）在 :func:`build_events`：簇先与最近 ``EVENT_MATCH_WINDOW_HOURS``
+跨轮身份在 :func:`build_events`：簇先与最近 ``EVENT_MATCH_WINDOW_HOURS``
 内的既有事件按同一双阈值比对，命中就复用 ``event_key`` 只更新 ``last_seen``；
 只有未能命中的簇才生成新 ``event_key``。``event_key`` 一旦生成永不重算。
 """
@@ -37,7 +37,7 @@ from .sources.base import RawItem
 
 logger = logging.getLogger(__name__)
 
-#: TECH 6.1 的默认可去后缀；线上以 config.TITLE_STRIP_SUFFIXES 为准
+#: 归一化规则 的默认可去后缀；线上以 config.TITLE_STRIP_SUFFIXES 为准
 DEFAULT_STRIP_SUFFIXES: tuple[str, ...] = ("热搜", "热榜", "爆", "新")
 
 #: 高频虚词/泛词，命中后不作为关键词。
@@ -73,7 +73,7 @@ class MergeParams:
 
     key_overlap_min: int = 2
     title_sim_min: float = 0.5
-    similarity_metric: str = "difflib"      # difflib | jaccard（Q2 定 difflib）
+    similarity_metric: str = "difflib"      # difflib | jaccard
     cooc_bonus: float = 0.1
     top_n_show: int = 50
     keyword_top_k: int = 8
@@ -218,10 +218,10 @@ class MergedEvent:
 
 
 # ---------------------------------------------------------------------------
-# T3.1 归一化
+#  归一化
 # ---------------------------------------------------------------------------
 def normalize_title(title: str, params: MergeParams | None = None) -> str:
-    """TECH 6.1 的七步归一化。"""
+    """归一化规则 的七步归一化。"""
     params = params or MergeParams()
     text = unicodedata.normalize("NFKC", str(title or "")).lower()
 
@@ -249,7 +249,7 @@ def normalize_title(title: str, params: MergeParams | None = None) -> str:
 
 
 # ---------------------------------------------------------------------------
-# T3.2 关键词
+#  关键词
 # ---------------------------------------------------------------------------
 _ENGINE_STATE = {"jieba": None, "posseg": None, "warned": False}
 
@@ -277,7 +277,7 @@ def extract_keywords(
     params: MergeParams | None = None,
     top_k: int | None = None,
 ) -> list[str]:
-    """TECH 6.2：jieba 分词 → 词性过滤 → 停用词/单字/纯数字过滤 → Top K。"""
+    """关键词规则：jieba 分词 → 词性过滤 → 停用词/单字/纯数字过滤 → Top K。"""
     params = params or MergeParams()
     limit = top_k or params.keyword_top_k
     text = str(title or "").strip()
@@ -375,7 +375,7 @@ def prepare(items: Iterable[RawItem], params: MergeParams | None = None) -> list
 
 
 # ---------------------------------------------------------------------------
-# T3.3 合并
+#  合并
 # ---------------------------------------------------------------------------
 def cluster_events(
     prepared: Sequence[PreparedItem],
@@ -449,7 +449,7 @@ def cluster_events(
 
 
 def make_event_key(round_key: str, platform_code: str, title_norm: str) -> str:
-    """新事件的稳定身份：首次生成后永不重算（Q1）。"""
+    """新事件的稳定身份：首次生成后永不重算。"""
     seed = f"{round_key}|{platform_code}|{title_norm}".encode("utf-8")
     return hashlib.sha256(seed).hexdigest()[:16]
 
@@ -533,7 +533,7 @@ def build_events(
 
 
 # ---------------------------------------------------------------------------
-# T3.4 综合分
+#  综合分
 # ---------------------------------------------------------------------------
 def score_events(
     events: Sequence[MergedEvent],
@@ -541,7 +541,7 @@ def score_events(
     platform_counts: Mapping[str, int],
     params: MergeParams | None = None,
 ) -> list[MergedEvent]:
-    """按 TECH 6.4 计分并排名（返回同一批对象，按 rank 升序）。"""
+    """按 计分规则 计分并排名（返回同一批对象，按 rank 升序）。"""
     params = params or MergeParams()
 
     for event in events:

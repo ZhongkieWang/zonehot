@@ -1,24 +1,24 @@
-"""采集源统一数据结构与契约（TECH 4.3「统一内部结构」）。
+"""采集源统一数据结构与契约（数据结构约定「统一内部结构」）。
 
 所有 ``collector/sources/*.py`` 必须产出同一种结构：
 
     { platform_code, rank, title, title_norm, hot_value, url, collected_at }
 
 本模块只做**数据结构 + 轻量清洗**，不发起网络请求，也不做标题归一化——
-归一化属于 ``collector/merge.py``（T3.1），放在这里会让 sources 层反向依赖合并层。
+归一化属于 ``collector/merge.py``，放在这里会让 sources 层反向依赖合并层。
 ``title_norm`` 因此默认留空，由 main.py 在写库前统一填充。
 
-对平台模块的契约（T2.2-T2.6 实现时逐条遵守）：
+对平台模块的契约：
 
 1. 成功返回 ``list[RawItem]``，顺序与平台榜单一致，``rank`` 从 1 连续递增；
 2. 单平台失败时抛 :class:`SourceError`（网络异常、非 200、结构不符），
    由 ``main.py`` 捕获并计入本轮 errors —— 单平台失败不得影响其他平台
-   （PRD 非功能需求「可用性」）；
+   （可用性要求）；
 3. 返回前过滤掉 ``is_usable`` 为 False 的条目（标题为空 / rank 非法），
    可用 :func:`usable_items` 一行处理；
-4. 本层不接触任何凭据，也不得打印/记录 token（TECH 9「注意」）。
+4. 本层不接触任何凭据，也不得打印/记录 token（安全要求）。
 
-字段缺失一律用空值（``""`` / ``None``），不抛异常（T1.2 验收项）。
+字段缺失一律用空值（``""`` / ``None``），不抛异常。
 """
 
 from __future__ import annotations
@@ -36,9 +36,9 @@ __all__ = [
     "usable_items",
 ]
 
-#: 本期启用采集的 13 个平台，顺序与 PRD 第 3 节一致。
+#: 本期启用采集的 13 个平台，顺序与 平台清单一致。
 #: 注意：这是**代码侧常量**，仅用于校验与测试；运行时以 D1 ``platforms`` 表为准
-#: （权重、开关、条数上限都在库里改，见 Q9 / T3.5）。
+#:。
 PLATFORM_CODES: Final[tuple[str, ...]] = (
     "weibo",
     "douyin",
@@ -55,11 +55,11 @@ PLATFORM_CODES: Final[tuple[str, ...]] = (
     "hupu",
 )
 
-#: 观察项：保留占位，默认不采集（Q11）。
+#: 观察项：保留占位，默认不采集。
 BING_CODE: Final[str] = "bing"
 
 #: RawItem 落到 ``raw_items`` 表时的列顺序（不含自增 id 与 batch_id，由 d1.py 补）。
-#: 顺序必须与 sql/schema.sql 的列定义一致，T4.3 的批量 INSERT 直接依赖它。
+#: 顺序必须与 sql/schema.sql 的列定义一致， 的批量 INSERT 直接依赖它。
 COLUMNS: Final[tuple[str, ...]] = (
     "platform_code",
     "rank",
@@ -75,7 +75,7 @@ class SourceError(RuntimeError):
     """单平台采集失败。
 
     ``main.py`` 捕获后写入本轮 errors（并落 ``_errors.json``），随后继续其他平台；
-    绝不向上冒泡成全局异常（TECH 4.1「单平台失败不抛全局异常」）。
+    绝不向上冒泡成全局异常（平台接口「单平台失败不抛全局异常」）。
     """
 
     def __init__(
@@ -105,7 +105,7 @@ def coerce_hot_value(value: Any) -> Optional[int]:
 
     支持 ``1234567`` / ``"1,234,567"`` / ``"1.2万"`` / ``"10w+"`` 等形式；
     无法解析（如微博的「热」「新」、抖音的空值、``"-"``）一律返回 ``None``，
-    对应 TXT 里的 ``hot_value`` 留空（TECH 10.2）。
+    对应 TXT 里的 ``hot_value`` 留空（归档格式）。
     """
     if value is None or isinstance(value, bool):
         return None
@@ -140,7 +140,7 @@ def coerce_hot_value(value: Any) -> Optional[int]:
 
 @dataclass(slots=True)
 class RawItem:
-    """一条原始榜单条目（TECH 4.3）。
+    """一条原始榜单条目（数据结构约定）。
 
     构造时只做类型收敛与去空白，不做业务校验、不抛异常；
     是否可用看 :attr:`is_usable`。
