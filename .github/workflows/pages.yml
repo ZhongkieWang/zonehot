@@ -8,7 +8,7 @@ name: pages
 #   不能直接发布 `/web`。为了保持 web/ 独立、又不把整个仓库（含 data/ 归档）
 #   当静态站发布，这里用官方 Pages Actions 只上传 web/ 目录。
 #
-# 触发条件里加了 paths 过滤：采集任务每 2 小时会往 data/ 提交一次，
+# 触发条件里加了 paths 过滤：采集任务每小时会往 data/ 提交一次，
 # 那些提交不应该触发前端重新发布。
 # ============================================================================
 
@@ -25,14 +25,16 @@ permissions:
   pages: write
   id-token: write
 
-# 发布任务不需要排队执行，新的覆盖旧的即可
+# 发布任务改成排队执行：连续上传多个文件时会连续触发部署，
+# cancel-in-progress 会把前一次正在进行的部署直接取消（Actions 里显示 cancelled）。
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
