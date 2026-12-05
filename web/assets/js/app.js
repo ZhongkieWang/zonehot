@@ -23,11 +23,11 @@ export const API_BASE = "https://api.zonehot.top";
 /**
  * 版本号（锁定）
  * ---------------------------------------------------------------------------
- * 当前版本：v1.1.4
+ * 当前版本：v1.1.5
  * 规则：除非用户在指令中明确要求升级版本号，否则禁止修改这个值。
  *      页面上所有版本展示（页脚、设置页）都从这里注入。
  */
-export const APP_VERSION = "v1.1.4";
+export const APP_VERSION = "v1.1.5";
 
 /** 13 个平台（顺序固定；code 必须与 D1 platforms.code 相同） */
 export const PLATFORMS = [

@@ -14,8 +14,8 @@ const DEFAULT_SETTINGS = {
   platformIcon: "both",
 };
 
-/** 版本号：必须与首页脚本的版本常量保持一致（锁定 v1.1.4） */
-const APP_VERSION = "v1.1.4";
+/** 版本号：必须与首页脚本的版本常量保持一致（锁定 v1.1.5） */
+const APP_VERSION = "v1.1.5";
 
 let settings = loadSettings();
 let tabs = [];
