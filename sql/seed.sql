@@ -11,8 +11,9 @@
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
--- 平台：13 个核心平台（sort_order 1-13）+ 必应占位（enabled = 0）
--- 官方直连 5 个填 endpoint；DailyHotApi 8 个填 route，endpoint 留空
+-- 平台：9 个启用平台（5 个官方直连 + 4 个 DailyHotApi）+ 4 个停用新闻平台 + 必应占位
+-- 停用的 4 个新闻平台保留行与权重，enabled=0，不参与采集与综合分
+-- 官方直连 5 个填 endpoint；DailyHotApi 4 个填 route，endpoint 留空
 -- max_items 即综合分公式里的 N_p：B站接口只给 20 条，其余 30 条
 -- 权重顺序固定，勿改数值
 -- ----------------------------------------------------------------------------
@@ -40,16 +41,16 @@ VALUES
   ('tieba', '百度贴吧', 0.70, 1, 'dailyhot',
    NULL, '/tieba', 30, 7, NULL),
 
-  ('newsqq', '腾讯新闻', 0.70, 1, 'dailyhot',
+  ('newsqq', '腾讯新闻', 0.70, 0, 'dailyhot',
    NULL, '/newsqq', 30, 8, NULL),
 
-  ('netease', '网易新闻', 0.70, 1, 'dailyhot',
+  ('netease', '网易新闻', 0.70, 0, 'dailyhot',
    NULL, '/netease-news', 30, 9, NULL),
 
-  ('sina', '新浪新闻', 0.70, 1, 'dailyhot',
+  ('sina', '新浪新闻', 0.70, 0, 'dailyhot',
    NULL, '/sina-news', 30, 10, NULL),
 
-  ('thepaper', '澎湃新闻', 0.70, 1, 'dailyhot',
+  ('thepaper', '澎湃新闻', 0.70, 0, 'dailyhot',
    NULL, '/thepaper', 30, 11, NULL),
 
   ('kuaishou', '快手', 0.65, 1, 'dailyhot',

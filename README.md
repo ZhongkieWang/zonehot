@@ -97,7 +97,7 @@ python -m http.server 8000 --directory web
 | `D1_API_TOKEN` | D1 写入令牌 |
 | `FERNET_KEY` | 归档加密密钥 |
 
-`DAILYHOT_BASE` 作为仓库 Variable 配置，指向自部署的 DailyHotApi；不配置时这 8 个平台会记为失败并跳过，不影响其余平台。
+`DAILYHOT_BASE` 作为仓库 Variable 配置，指向自部署的 DailyHotApi；不配置时这 4 个平台会记为失败并跳过，不影响其余平台。
 
 `collect` 工作流每小时运行一次，也支持手动触发，可指定平台、条数或 dry-run。归档会以 `data: auto update` 提交回仓库。
 
@@ -131,7 +131,7 @@ python -m http.server 8000 --directory web
 
 ## 当前状态与已知限制
 
-- 平台字典配置了 13 个平台，其中微博、抖音、百度、知乎、B 站为官方直连；其余 8 个依赖 DailyHotApi，未配置或接口不可用时会记入本轮错误，但不影响整轮。
+- 平台字典配置了 9 个平台，其中微博、抖音、百度、知乎、B 站为官方直连；其余 4 个（今日头条、百度贴吧、快手、虎扑）依赖 DailyHotApi，未配置或接口不可用时会记入本轮错误，但不影响整轮。
 - GitHub Actions 的定时任务可能延迟数分钟；`round_key` 按计划槽位取整，延迟不会导致目录或批次错位。
 - 归档是加密的，`FERNET_KEY` 丢失后历史归档无法解密，请妥善备份。
 - 站点为纯只读展示，没有账号、评论或后台；所有写操作只发生在采集侧。

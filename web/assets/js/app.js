@@ -7,7 +7,7 @@
  *
  * 页面结构：
  *   顶部：品牌 / 日期 / 轮次 / 数据更新时间 / 设置
- *   标签：综合榜（默认）→ 13 个平台 → 全部平台
+ *   标签：综合榜（默认）→ 9 个平台 → 全部平台
  *   综合榜：点击条目查看跨平台趋势
  *   平台榜：点击条目查看该词条在本平台的历史排名/热度
  *   全部平台：桌面多列、手机单列
@@ -29,7 +29,7 @@ export const API_BASE = "https://api.zonehot.top";
  */
 export const APP_VERSION = "v1.1.5";
 
-/** 13 个平台（顺序固定；code 必须与 D1 platforms.code 相同） */
+/** 9 个平台（顺序固定；code 必须与 D1 platforms.code 相同） */
 export const PLATFORMS = [
   { code: "weibo", name: "微博" },
   { code: "douyin", name: "抖音" },
@@ -38,10 +38,6 @@ export const PLATFORMS = [
   { code: "bilibili", name: "B站" },
   { code: "toutiao", name: "今日头条" },
   { code: "tieba", name: "百度贴吧" },
-  { code: "newsqq", name: "腾讯新闻" },
-  { code: "netease", name: "网易新闻" },
-  { code: "sina", name: "新浪新闻" },
-  { code: "thepaper", name: "澎湃新闻" },
   { code: "kuaishou", name: "快手" },
   { code: "hupu", name: "虎扑" },
 ];
@@ -69,10 +65,6 @@ const ICON_MARKUP = {
   "bilibili": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"currentColor\" d=\"M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z\"/></svg>",
   "toutiao": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><path d=\"M8 9h8M8 13h8M8 17h5\"/></svg>",
   "tieba": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3h.5a8.5 8.5 0 0 1 8.5 8.5Z\"/></svg>",
-  "newsqq": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"currentColor\" d=\"M21.395 15.035a40 40 0 0 0-.803-2.264l-1.079-2.695c.001-.032.014-.562.014-.836C19.526 4.632 17.351 0 12 0S4.474 4.632 4.474 9.241c0 .274.013.804.014.836l-1.08 2.695a39 39 0 0 0-.802 2.264c-1.021 3.283-.69 4.643-.438 4.673.54.065 2.103-2.472 2.103-2.472 0 1.469.756 3.387 2.394 4.771-.612.188-1.363.479-1.845.835-.434.32-.379.646-.301.778.343.578 5.883.369 7.482.189 1.6.18 7.14.389 7.483-.189.078-.132.132-.458-.301-.778-.483-.356-1.233-.646-1.846-.836 1.637-1.384 2.393-3.302 2.393-4.771 0 0 1.563 2.537 2.103 2.472.251-.03.581-1.39-.438-4.673\"/></svg>",
-  "netease": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 5h12v15H6a2 2 0 0 1-2-2V5Z\"/><path d=\"M16 9h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2\"/><path d=\"M7 9h6M7 13h6M7 17h4\"/></svg>",
-  "sina": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\"/></svg>",
-  "thepaper": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"><path d=\"M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0\"/><path d=\"M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0\"/></svg>",
   "kuaishou": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"currentColor\" d=\"M18.315 12.264c2.33 0 4.218 1.88 4.218 4.2V19.8c0 2.32-1.888 4.2-4.218 4.2h-6.202a4.218 4.218 0 0 1-4.023-2.938l-3.676 1.833a2.04 2.04 0 0 1-2.731-.903 2.015 2.015 0 0 1-.216-.907v-5.94a2.03 2.03 0 0 1 2.035-2.024 2.044 2.044 0 0 1 .919.218l3.673 1.85a4.218 4.218 0 0 1 4.02-2.925zm-.062 2.162h-6.078c-1.153 0-2.09.921-2.108 2.065v3.247c0 1.148.925 2.081 2.073 2.1h6.113c1.153 0 2.09-.922 2.109-2.065v-3.247a2.104 2.104 0 0 0-2.074-2.1zM4.18 15.72a.554.554 0 0 0-.555.542v3.734a.556.556 0 0 0 .798.496l.01-.004 3.463-1.756V17.51l-3.467-1.73a.557.557 0 0 0-.249-.06zM9.28 0a5.667 5.667 0 0 1 4.98 2.965 4.921 4.921 0 0 1 3.36-1.317c2.714 0 4.913 2.177 4.913 4.863 0 2.686-2.2 4.863-4.912 4.863a4.921 4.921 0 0 1-3.996-2.034 5.651 5.651 0 0 1-4.345 2.034c-3.131 0-5.67-2.546-5.67-5.687C3.61 2.546 6.149 0 9.28 0Zm8.34 3.926c-1.441 0-2.61 1.157-2.61 2.585s1.169 2.585 2.61 2.585c1.443 0 2.612-1.157 2.612-2.585s-1.169-2.585-2.611-2.585zM9.28 2.287a3.395 3.395 0 0 0-3.39 3.4c0 1.877 1.518 3.4 3.39 3.4a3.395 3.395 0 0 0 3.39-3.4c0-1.878-1.518-3.4-3.39-3.4z\"/></svg>",
   "hupu": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M4.6 9.5c4.8 1.2 10 1.2 14.8 0M4.6 14.5c4.8-1.2 10-1.2 14.8 0M12 4v16\"/></svg>",
   "all": "<svg class=\"tab-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" aria-hidden=\"true\" focusable=\"false\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"4\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"4\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13\" y=\"13\" width=\"7\" height=\"7\" rx=\"1.5\"/></svg>",
@@ -711,6 +703,7 @@ function bindEvents() {
       if (!document.hidden) pollForUpdates();
     });
   }
+  bindSwipeNavigation();
 }
 
 // ---------------------------------------------------------------------------
@@ -888,6 +881,79 @@ function selectTab(tab) {
     button.setAttribute("aria-selected", String(active));
   }
   loadBoard();
+}
+
+// ---------------------------------------------------------------------------
+// 移动端左右滑动切换平台
+// ---------------------------------------------------------------------------
+const SWIPE_MIN_X = 50;
+
+/** 只在手机宽度启用；桌面与触屏笔记本保持原有交互 */
+function swipeEnabled() {
+  return window.matchMedia("(max-width: 768px)").matches;
+}
+
+/** 手势起点是否落在横向可滚动区域（标签栏、日期栏等） */
+function insideHorizontalScroller(node) {
+  for (let el = node; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 2) {
+      const overflowX = getComputedStyle(el).overflowX;
+      if (overflowX === "auto" || overflowX === "scroll") return true;
+    }
+  }
+  return false;
+}
+
+function bindSwipeNavigation() {
+  const area = document.querySelector(".page");
+  if (!area) return;
+
+  let startX = 0;
+  let startY = 0;
+  let tracking = false;
+
+  area.addEventListener("touchstart", (event) => {
+    tracking = false;
+    if (!swipeEnabled() || event.touches.length !== 1) return;
+    if (!ui.modal.hidden || !ui.itemModal.hidden) return;
+
+    const target = event.target;
+    if (!target || !target.closest) return;
+    if (target.closest("#tabs, .tabs, .modal, input, select, textarea")) return;
+    if (insideHorizontalScroller(target)) return;
+
+    startX = event.touches[0].clientX;
+    startY = event.touches[0].clientY;
+    tracking = true;
+  }, { passive: true });
+
+  area.addEventListener("touchend", (event) => {
+    if (!tracking) return;
+    tracking = false;
+    if (!swipeEnabled()) return;
+    if (!ui.modal.hidden || !ui.itemModal.hidden) return;
+    if (!event.changedTouches.length) return;
+
+    const dx = event.changedTouches[0].clientX - startX;
+    const dy = event.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) < SWIPE_MIN_X || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+
+    const index = TABS.findIndex((tab) => tab.id === state.tab);
+    if (index < 0) return;
+    const nextIndex = index + (dx < 0 ? 1 : -1);
+    // 到达第一个 / 最后一个平台时不循环，也不做切换
+    if (nextIndex < 0 || nextIndex >= TABS.length) return;
+
+    event.preventDefault();
+    const nextId = TABS[nextIndex].id;
+    selectTab(nextId);
+    const button = ui.tabs.querySelector(`[data-tab="${nextId}"]`);
+    if (button) {
+      window.requestAnimationFrame(() => {
+        button.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      });
+    }
+  }, { passive: false });
 }
 
 // ---------------------------------------------------------------------------
@@ -1114,11 +1180,14 @@ function platformRow(item, index) {
 }
 
 function renderAll(platforms) {
-  if (!platforms.length) {
+  // 只展示当前启用的 9 个平台，忽略接口里可能残留的停用平台
+  const allowed = new Set(PLATFORMS.map((platform) => platform.code));
+  const visible = platforms.filter((platform) => allowed.has(platform.code));
+  if (!visible.length) {
     renderEmpty("这一轮没有平台数据。");
     return;
   }
-  ui.view.innerHTML = `<div class="all-grid">${platforms.map(platformCard).join("")}</div>`;
+  ui.view.innerHTML = `<div class="all-grid">${visible.map(platformCard).join("")}</div>`;
 }
 
 function platformCard(platform) {
