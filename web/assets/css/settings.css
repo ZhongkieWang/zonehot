@@ -1,0 +1,178 @@
+/* ============================================================================
+ * 零号热搜（ZoneHot）· 设置页样式
+ * 左侧导航、右侧分栏、设置项与设置页响应式
+ * ========================================================================== */
+
+/* ------------------------------------------------------------ 设置独立页 */
+.settings-page {
+  min-height: 100vh;
+  padding-bottom: 0;
+  background: var(--bg);
+}
+
+.settings-shell {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  min-height: 100vh;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.settings-nav {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  padding: 34px 24px;
+  background: var(--card);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-back {
+  width: fit-content;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.settings-back:hover { color: var(--accent); }
+
+.settings-nav-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.settings-nav-title span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-nav-list { display: grid; gap: 4px; margin-top: 8px; }
+
+.settings-nav-item {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.settings-nav-item:hover { background: var(--surface); color: var(--text); }
+
+.settings-nav-item.is-active {
+  background: var(--accent-weak);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.settings-nav-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.settings-body {
+  position: relative;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 40px 48px 60px;
+}
+
+/* 标签页：同一时间只显示一个面板，右侧不需要滚动定位 */
+.settings-panel[hidden] { display: none !important; }
+
+.settings-panel { animation: settings-panel-in 0.18s ease; }
+
+@keyframes settings-panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+.settings-panel-title { margin: 0 0 6px; font-size: 22px; font-weight: 700; }
+
+.settings-panel-desc { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  margin-bottom: 10px;
+}
+
+.settings-row:last-child { margin-bottom: 0; }
+
+.settings-row-text { display: grid; gap: 3px; min-width: 0; }
+
+/* 三个选项的分段选择器在窄屏可换行并靠右 */
+.settings-row .seg { margin-left: auto; }
+.settings-row .seg-btn { white-space: nowrap; }
+
+.settings-item-label { font-size: 15px; font-weight: 500; }
+
+.settings-item-desc { font-size: 12px; color: var(--muted); }
+
+.settings-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+/* 关于我们的多个入口卡片之间保持与设置项一致的 10px 间距 */
+.settings-link + .settings-link { margin-top: 10px; }
+
+.settings-link:hover { border-color: var(--faint); background: var(--surface-2); }
+
+.settings-link-arrow { font-size: 20px; color: var(--faint); line-height: 1; }
+
+
+@media (max-width: 720px) {
+  /* 设置页在手机上改为上下布局 */
+  .settings-shell { grid-template-columns: 1fr; }
+  .settings-nav {
+    position: static;
+    height: auto;
+    padding: 18px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    gap: 10px;
+  }
+  .settings-nav-title { font-size: 18px; }
+  .settings-nav-list {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    gap: 6px;
+  }
+  .settings-nav-item { white-space: nowrap; padding: 8px 12px; }
+  .settings-body { height: auto; overflow: visible; padding: 20px 16px 70px; }
+  .settings-panel-title { font-size: 19px; }
+  .settings-row, .settings-link { padding: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-panel { animation: none; }
+}
