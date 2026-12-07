@@ -414,5 +414,31 @@
       "error": "[hupu] 请求失败（https://api-hot.imsyy.top/hupu）：HTTPSConnectionPool(host='api-hot.imsyy.top', port=443): Max retries exceeded with url: /hupu (Caused by NameResolutionError(\"HTTPSConnection(host='api-hot.imsyy.top', port=443): Failed to resolve 'api-hot.imsyy.top' ([Errno -5] No address associated with hostname)\"))",
       "ts": "2026-12-07T15:01:47"
     }
+  ],
+  "26120716": [
+    {
+      "platform": "toutiao",
+      "attempts": 3,
+      "error": "[toutiao] 请求失败（https://api-hot.imsyy.top/toutiao）：HTTPSConnectionPool(host='api-hot.imsyy.top', port=443): Max retries exceeded with url: /toutiao (Caused by NameResolutionError(\"HTTPSConnection(host='api-hot.imsyy.top', port=443): Failed to resolve 'api-hot.imsyy.top' ([Errno -5] No address associated with hostname)\"))",
+      "ts": "2026-12-07T16:01:48"
+    },
+    {
+      "platform": "tieba",
+      "attempts": 3,
+      "error": "[tieba] 请求失败（https://api-hot.imsyy.top/tieba）：HTTPSConnectionPool(host='api-hot.imsyy.top', port=443): Max retries exceeded with url: /tieba (Caused by NameResolutionError(\"HTTPSConnection(host='api-hot.imsyy.top', port=443): Failed to resolve 'api-hot.imsyy.top' ([Errno -5] No address associated with hostname)\"))",
+      "ts": "2026-12-07T16:01:48"
+    },
+    {
+      "platform": "kuaishou",
+      "attempts": 3,
+      "error": "[kuaishou] 请求失败（https://api-hot.imsyy.top/kuaishou）：HTTPSConnectionPool(host='api-hot.imsyy.top', port=443): Max retries exceeded with url: /kuaishou (Caused by NameResolutionError(\"HTTPSConnection(host='api-hot.imsyy.top', port=443): Failed to resolve 'api-hot.imsyy.top' ([Errno -5] No address associated with hostname)\"))",
+      "ts": "2026-12-07T16:01:48"
+    },
+    {
+      "platform": "hupu",
+      "attempts": 3,
+      "error": "[hupu] 请求失败（https://api-hot.imsyy.top/hupu）：HTTPSConnectionPool(host='api-hot.imsyy.top', port=443): Max retries exceeded with url: /hupu (Caused by NameResolutionError(\"HTTPSConnection(host='api-hot.imsyy.top', port=443): Failed to resolve 'api-hot.imsyy.top' ([Errno -5] No address associated with hostname)\"))",
+      "ts": "2026-12-07T16:01:48"
+    }
   ]
 }
