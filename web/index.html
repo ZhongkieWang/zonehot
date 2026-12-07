@@ -35,13 +35,24 @@
     </a>
 
     <div class="mainnav-links">
-      <a class="mainnav-link" href="./" aria-current="page">首页</a>
-      <a class="mainnav-link" href="./search/">搜索</a>
+      <a class="mainnav-link is-home" href="./" aria-current="page">首页</a>
+      <a class="mainnav-link" href="./search/">
+        <svg class="nav-icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <span class="nav-label">搜索</span>
+      </a>
     </div>
 
-    <a class="settings-btn" href="./settings/" aria-label="打开设置页">设置</a>
-    <button type="button" class="filters-toggle" id="filtersToggle"
-      aria-expanded="false" aria-controls="filterBar">筛选</button>
+    <div class="mainnav-actions">
+      <button type="button" class="filters-toggle" id="filtersToggle"
+        aria-expanded="false" aria-controls="filterBar">
+        <svg class="nav-icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+        <span class="btn-label">筛选</span>
+      </button>
+      <a class="settings-btn" href="./settings/" aria-label="打开设置页">
+        <svg class="nav-icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.5-2-3.4-2.3 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.4 2.6a7 7 0 0 0-1.7 1l-2.3-1-2 3.4L5.1 11a7 7 0 0 0 0 2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 1.7 1l.4 2.6h5l.4-2.6a7 7 0 0 0 1.7-1l2.3 1 2-3.4-2-1.5a7 7 0 0 0 .1-1Z"/></svg>
+        <span class="btn-label">设置</span>
+      </a>
+    </div>
   </nav>
 
   <header class="topbar" id="filterBar">

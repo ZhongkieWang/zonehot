@@ -119,13 +119,16 @@ button { font: inherit; color: inherit; }
 .topbar-inner {
   max-width: var(--page-max);
   margin: 0 auto;
-  padding: 14px 20px;
+  min-height: 44px;
+  padding: 5px 20px;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 16px;
   flex-wrap: wrap;
 }
+
+.topbar.is-collapsed { display: none; }
 
 .brand {
   margin: 0;
@@ -192,6 +195,14 @@ button { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums;
 }
 
+.topbar .date-input {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.topbar .update-time { font-size: 12px; }
+
 .settings-btn {
   flex: 0 0 auto;
   display: inline-flex;
@@ -215,34 +226,52 @@ button { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------ 一级导航 */
 .mainnav {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
-  padding: 8px 20px;
+  height: 52px;
+  padding: 0 20px;
   background: var(--card);
   border-bottom: 1px solid var(--line);
 }
 
 .mainnav .brand {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  line-height: 1;
   text-decoration: none;
   border-radius: 8px;
   transition: opacity 0.15s ease, transform 0.12s ease;
 }
 
+.mainnav .brand-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.1;
+}
+
+.mainnav .brand-en { line-height: 1; }
+
 .mainnav .brand:hover { opacity: 0.82; }
 .mainnav .brand:active { transform: translateY(1px) scale(0.99); }
 
 .mainnav-links {
+  justify-self: center;
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: auto;
+  gap: 2px;
 }
 
 .mainnav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--muted);
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
@@ -256,8 +285,24 @@ button { font: inherit; color: inherit; }
   box-shadow: inset 0 -2px 0 currentColor;
 }
 
-.filters-toggle {
+.nav-icon-svg {
   display: none;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+.mainnav-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filters-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   border: 1px solid var(--line);
   background: var(--card);
   border-radius: 999px;
@@ -266,6 +311,10 @@ button { font: inherit; color: inherit; }
   color: var(--muted);
   cursor: pointer;
 }
+
+.filters-toggle:hover { border-color: var(--faint); color: var(--text); }
+
+.settings-btn { gap: 5px; }
 
 
 .seg {
@@ -325,20 +374,34 @@ button { font: inherit; color: inherit; }
   body { font-size: 14px; }
 
   .mainnav {
-    padding: 8px 12px;
-    gap: 8px;
+    height: 48px;
+    padding: 0 12px;
+    grid-template-columns: auto 1fr auto;
   }
   .mainnav .brand { gap: 0; }
   .mainnav .brand-text { display: none; }
-  .mainnav-links { margin-left: auto; gap: 2px; }
-  .mainnav-link { padding: 6px 9px; font-size: 13px; }
-  .filters-toggle { display: inline-flex; padding: 5px 10px; }
+  .mainnav-links { justify-self: center; gap: 2px; }
+  .mainnav-link { padding: 6px; font-size: 0; gap: 0; }
+  .mainnav-link .nav-label { display: none; }
+  .mainnav-link.is-home { display: none; }
+  .nav-icon-svg { display: block; }
+  .mainnav-actions { gap: 4px; }
+  .mainnav-actions .btn-label { display: none; }
+  .filters-toggle,
+  .mainnav-actions .settings-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+    background: transparent;
+  }
 
   /* 手机上把筛选控件收进浮层，保证导航 + 标签两条横条不超过 96px */
   .topbar {
     display: none;
     position: absolute;
-    top: 52px;
+    top: 48px;
     left: 0;
     right: 0;
     z-index: 65;

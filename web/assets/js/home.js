@@ -240,9 +240,13 @@ export function renderChange(change) {
   if (change === null || change === undefined) {
     return '<span class="change is-new" title="上一轮未上榜">新</span>';
   }
-  if (change > 0) return `<span class="change is-up" title="较上一轮上升 ${change} 位">↑${change}</span>`;
-  if (change < 0) return `<span class="change is-down" title="较上一轮下降 ${-change} 位">↓${-change}</span>`;
-  return '<span class="change is-flat" title="与上一轮排名相同">持平</span>';
+  if (change > 0) {
+    return `<span class="change is-up" title="较上一轮上升 ${change} 位"><i class="change-arrow" aria-hidden="true"></i>${change}</span>`;
+  }
+  if (change < 0) {
+    return `<span class="change is-down" title="较上一轮下降 ${-change} 位"><i class="change-arrow" aria-hidden="true"></i>${-change}</span>`;
+  }
+  return '<span class="change is-flat" title="与上一轮排名相同"><i class="change-dash" aria-hidden="true"></i>持平</span>';
 }
 
 function platformName(code) {
@@ -579,8 +583,14 @@ function bindFilters() {
   if (!toggle || !bar) return;
   toggle.addEventListener("click", (event) => {
     event.stopPropagation();
-    const open = bar.classList.toggle("is-open");
-    toggle.setAttribute("aria-expanded", String(open));
+    const mobile = window.matchMedia("(max-width: 720px)").matches;
+    if (mobile) {
+      const open = bar.classList.toggle("is-open");
+      toggle.setAttribute("aria-expanded", String(open));
+    } else {
+      bar.classList.toggle("is-collapsed");
+      toggle.setAttribute("aria-expanded", String(!bar.classList.contains("is-collapsed")));
+    }
   });
   document.addEventListener("click", (event) => {
     if (!bar.classList.contains("is-open")) return;
