@@ -23,6 +23,24 @@ import {
   writeCache,
   pruneCache,
 } from "./shared.js?v=1160";
+import {
+  TREND_RANGES,
+  aggregatePoints,
+  coverageDays,
+  rangeLabel,
+  computeLifecycle,
+  normalizeRange,
+} from "./lifecycle.js?v=1160";
+
+const TREND_DAYS_KEY = "zonehot.trend.days.v1";
+
+function readTrendDays() {
+  try {
+    return normalizeRange(localStorage.getItem(TREND_DAYS_KEY));
+  } catch {
+    return 7;
+  }
+}
 
 /** 5 个平台（临时收敛；4 个 DailyHotApi 平台恢复后改回 9 个） */
 export const PLATFORMS = [
@@ -359,6 +377,19 @@ async function boot() {
   bindEvents();
   enableDrag(ui.modal, ui.modalCard);
   enableDrag(ui.itemModal, ui.itemCard);
+
+  // 从搜索页跳转：直接打开对应事件的趋势弹窗
+  const params = new URLSearchParams(location.search);
+  const eventKey = params.get("event_key");
+  if (eventKey) {
+    openEvent(params.get("event_id") || "", eventKey);
+    try {
+      history.replaceState(null, "", location.pathname + location.hash);
+    } catch {
+      // 忽略
+    }
+  }
+
   await refreshDates();
   startPolling();
 }
@@ -537,7 +568,26 @@ function bindEvents() {
       if (!document.hidden) pollForUpdates();
     });
   }
+  bindFilters();
   bindSwipeNavigation();
+}
+
+/** 手机端「筛选」：把日期 / 轮次控件收进浮层，保证两条横条不超过 96px */
+function bindFilters() {
+  const toggle = document.getElementById("filtersToggle");
+  const bar = document.getElementById("filterBar");
+  if (!toggle || !bar) return;
+  toggle.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const open = bar.classList.toggle("is-open");
+    toggle.setAttribute("aria-expanded", String(open));
+  });
+  document.addEventListener("click", (event) => {
+    if (!bar.classList.contains("is-open")) return;
+    if (event.target.closest("#filterBar") || event.target.closest("#filtersToggle")) return;
+    bar.classList.remove("is-open");
+    toggle.setAttribute("aria-expanded", "false");
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -1144,7 +1194,7 @@ function renderItemModal() {
     </div>
     <div class="trend-bar">
       <div class="seg" role="group" aria-label="时间范围">
-        ${[1, 7, 30].map((day) => `<button type="button" class="seg-btn${day === itemCtx.days ? " is-active" : ""}"
+        ${TREND_RANGES.map((day) => `<button type="button" class="seg-btn${day === itemCtx.days ? " is-active" : ""}"
           data-item-days="${day}">${day} 天</button>`).join("")}
       </div>
       <div class="seg" role="group" aria-label="指标">
@@ -1194,7 +1244,8 @@ async function drawItemTrend() {
   const wrap = ui.itemBody.querySelector("#itemChartWrap");
   if (!wrap) return;
 
-  const points = (itemCtx.trend && itemCtx.trend.points) || [];
+  const rawPoints = (itemCtx.trend && itemCtx.trend.points) || [];
+  const points = aggregatePoints(rawPoints, itemCtx.days);
   if (!points.length) {
     wrap.innerHTML = '<p class="chart-empty">暂无历史数据（该词条还没有更早的记录）。</p>';
     return;
@@ -1230,7 +1281,7 @@ async function drawItemTrend() {
   itemChart = new window.Chart(canvas.getContext("2d"), {
     type: "line",
     data: {
-      labels: points.map((point) => fmtShort(point.collected_at)),
+      labels: points.map((point) => rangeLabel(point.collected_at, itemCtx.days)),
       datasets: [{
         label: isRank ? "排名" : "热度",
         data: values,
@@ -1296,7 +1347,7 @@ function closeItem() {
 async function openEvent(eventId, eventKey) {
   modalCtx.id = eventId;
   modalCtx.key = eventKey;
-  modalCtx.days = 7;
+  modalCtx.days = readTrendDays();
   modalCtx.dimension = "combined";
   modalCtx.event = null;
   modalCtx.trend = null;
@@ -1354,10 +1405,41 @@ function renderModal() {
     })
     .join("");
 
-  const daysButtons = [1, 7, 30]
-    .map((day) => `<button type="button" class="seg-btn${day === modalCtx.days ? " is-active" : ""}"
-      data-days="${day}">${day} 天</button>`)
-    .join("");
+  const trendPoints = (modalCtx.trend && modalCtx.trend.points) || [];
+  const coverage = coverageDays(trendPoints, event.first_seen);
+  const availableRanges = TREND_RANGES.filter((day) => coverage >= day / 3);
+  if (!availableRanges.includes(modalCtx.days)) {
+    modalCtx.days = availableRanges[0] || 1;
+  }
+
+  const daysButtons = TREND_RANGES.map((day) => {
+    const disabled = !availableRanges.includes(day);
+    return `<button type="button" class="seg-btn${day === modalCtx.days ? " is-active" : ""}"
+      data-days="${day}"${disabled ? ' disabled title="数据积累中"' : ""}>${day} 天</button>`;
+  }).join("");
+
+  const life = computeLifecycle(
+    data,
+    trendPoints,
+    state.board && state.board.batch ? state.board.batch.collected_at : "",
+  );
+  const lifeItem = (label, value) => `
+    <div class="lifecycle-item${value === null || value === undefined ? " is-empty" : ""}">
+      <span class="lifecycle-label">${label}</span>
+      <b class="lifecycle-value">${value === null || value === undefined ? "暂无" : esc(String(value))}</b>
+    </div>`;
+  const lifecycle = `
+    <div class="lifecycle">
+      ${lifeItem("首现时间", life.firstSeen ? fmtTime(life.firstSeen) : null)}
+      ${lifeItem("累计在榜", life.durationHours === null ? null : `${life.durationHours} 小时`)}
+      ${lifeItem("最高排名", life.peakRank === null ? null : `#${life.peakRank}`)}
+      ${lifeItem("当前状态", life.status)}
+    </div>`;
+
+  const coverageStart = event.first_seen ? String(event.first_seen).slice(0, 10) : "";
+  const coverageHint = coverage < modalCtx.days && coverageStart
+    ? `<p class="chart-note">数据始于 ${esc(coverageStart)}</p>`
+    : "";
 
   const dimOptions = dimensions
     .map((code) => `<option value="${esc(code)}"${code === modalCtx.dimension ? " selected" : ""}>
@@ -1366,8 +1448,7 @@ function renderModal() {
 
   ui.modalBody.innerHTML = `
     <h2 class="modal-title" id="modalTitle" data-drag-handle>${esc(event.title)}</h2>
-    <p class="modal-meta">首次上榜 ${esc(fmtTime(event.first_seen))} ·
-      在榜 ${data.duration_hours} 小时 · 覆盖 ${event.platform_count} 个平台</p>
+    ${lifecycle}
     <div class="chips">${chips}</div>
     <div class="trend-bar">
       <div class="seg" role="group" aria-label="时间范围">${daysButtons}</div>
@@ -1375,6 +1456,7 @@ function renderModal() {
         <select id="dimSelect">${dimOptions}</select>
       </label>
     </div>
+    ${coverageHint}
     <div class="chart-wrap"><canvas id="trendChart" aria-label="排名趋势图"></canvas></div>
     ${links ? `<ul class="member-links">${links}</ul>` : ""}
   `;
@@ -1383,8 +1465,14 @@ function renderModal() {
 }
 
 async function changeDays(days) {
-  if (!days || days === modalCtx.days) return;
-  modalCtx.days = days;
+  const range = normalizeRange(days);
+  if (range === modalCtx.days) return;
+  modalCtx.days = range;
+  try {
+    localStorage.setItem(TREND_DAYS_KEY, String(range));
+  } catch {
+    // 忽略
+  }
   for (const button of ui.modalBody.querySelectorAll("[data-days]")) {
     button.classList.toggle("is-active", Number(button.dataset.days) === days);
   }
@@ -1392,7 +1480,7 @@ async function changeDays(days) {
     modalCtx.trend = await api(
       `/api/trend?event_key=${encodeURIComponent(modalCtx.key)}&days=${days}`,
     );
-    drawTrend();
+    renderModal();
   } catch (error) {
     const wrap = ui.modalBody.querySelector(".chart-wrap");
     if (wrap) wrap.innerHTML = `<p class="chart-empty">趋势加载失败：${esc(error.message)}</p>`;
@@ -1404,7 +1492,8 @@ async function drawTrend() {
   const canvas = ui.modalBody.querySelector("#trendChart");
   if (!wrap || !canvas) return;
 
-  const points = (modalCtx.trend && modalCtx.trend.points) || [];
+  const rawPoints = (modalCtx.trend && modalCtx.trend.points) || [];
+  const points = aggregatePoints(rawPoints, modalCtx.days);
   if (!points.length) {
     wrap.innerHTML = '<p class="chart-empty">暂无趋势数据（这个事件还没有历史轮次）。</p>';
     return;
@@ -1422,7 +1511,7 @@ async function drawTrend() {
     chart = null;
   }
 
-  const labels = points.map((point) => fmtShort(point.collected_at));
+  const labels = points.map((point) => rangeLabel(point.collected_at, modalCtx.days));
   const values = points.map((point) => (
     modalCtx.dimension === "combined"
       ? point.rank

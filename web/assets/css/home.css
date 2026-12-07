@@ -758,6 +758,43 @@ a.mini-title:hover { color: var(--accent); }
 }
 
 
+/* 详情弹窗：生命周期状态条 */
+.lifecycle {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+}
+
+.lifecycle-item {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.lifecycle-label { font-size: 11px; color: var(--muted); }
+
+.lifecycle-value {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lifecycle-item.is-empty .lifecycle-value { color: var(--faint); font-weight: 400; }
+
+.chart-note {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 /* ------------------------------------------------------------------ 响应式 */
 @media (max-width: 900px) {
   .all-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
@@ -782,6 +819,8 @@ a.mini-title:hover { color: var(--accent); }
 }
 
 @media (max-width: 720px) {
+  .lifecycle { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
   /* 轮次面板在手机上靠左展开，避免超出屏幕 */
   .round-panel { left: 0; grid-template-columns: 104px 104px; }
 

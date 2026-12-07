@@ -28,13 +28,24 @@
   <link rel="stylesheet" href="./assets/css/home.css?v=1160">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <h1 class="brand">
-        <img class="brand-logo" src="./assets/img/logo.png" alt="" aria-hidden="true">
-        <span class="brand-text">零号热搜<span class="brand-en">ZoneHot</span></span>
-      </h1>
+  <nav class="mainnav" aria-label="主导航">
+    <a class="brand" href="./" aria-label="返回首页">
+      <img class="brand-logo" src="./assets/img/logo.png" alt="" aria-hidden="true">
+      <span class="brand-text">零号热搜<span class="brand-en">ZoneHot</span></span>
+    </a>
 
+    <div class="mainnav-links">
+      <a class="mainnav-link" href="./" aria-current="page">首页</a>
+      <a class="mainnav-link" href="./search/">搜索</a>
+    </div>
+
+    <a class="settings-btn" href="./settings/" aria-label="打开设置页">设置</a>
+    <button type="button" class="filters-toggle" id="filtersToggle"
+      aria-expanded="false" aria-controls="filterBar">筛选</button>
+  </nav>
+
+  <header class="topbar" id="filterBar">
+    <div class="topbar-inner">
       <div class="controls">
         <label class="control">
           <span class="control-label">日期</span>
@@ -57,8 +68,6 @@
         </div>
 
         <p class="update-time" id="updateTime">数据加载中…</p>
-
-        <a class="settings-btn" href="./settings/" aria-label="打开设置页">设置</a>
       </div>
     </div>
   </header>

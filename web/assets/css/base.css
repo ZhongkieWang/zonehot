@@ -122,7 +122,7 @@ button { font: inherit; color: inherit; }
   padding: 14px 20px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   flex-wrap: wrap;
 }
@@ -213,6 +213,60 @@ button { font: inherit; color: inherit; }
   color: var(--text);
 }
 
+/* ------------------------------------------------------------ 一级导航 */
+.mainnav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 20px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.mainnav .brand {
+  text-decoration: none;
+  border-radius: 8px;
+  transition: opacity 0.15s ease, transform 0.12s ease;
+}
+
+.mainnav .brand:hover { opacity: 0.82; }
+.mainnav .brand:active { transform: translateY(1px) scale(0.99); }
+
+.mainnav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.mainnav-link {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.mainnav-link:hover { background: var(--surface); color: var(--text); }
+
+.mainnav-link[aria-current="page"] {
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+
+.filters-toggle {
+  display: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
 
 .seg {
   display: inline-flex;
@@ -269,6 +323,30 @@ button { font: inherit; color: inherit; }
   :root { --footer-space: 86px; }
 
   body { font-size: 14px; }
+
+  .mainnav {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .mainnav .brand { gap: 0; }
+  .mainnav .brand-text { display: none; }
+  .mainnav-links { margin-left: auto; gap: 2px; }
+  .mainnav-link { padding: 6px 9px; font-size: 13px; }
+  .filters-toggle { display: inline-flex; padding: 5px 10px; }
+
+  /* 手机上把筛选控件收进浮层，保证导航 + 标签两条横条不超过 96px */
+  .topbar {
+    display: none;
+    position: absolute;
+    top: 52px;
+    left: 0;
+    right: 0;
+    z-index: 65;
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
+  }
+  .topbar.is-open { display: block; }
+  .topbar .topbar-inner { justify-content: flex-start; }
 
   .topbar-inner { padding: 12px 14px; gap: 10px; }
 

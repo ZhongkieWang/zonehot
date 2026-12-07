@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>搜索 - 零号热搜</title>
+  <meta name="description" content="零号热搜 ZoneHot：在当前一轮综合榜中搜索热搜事件。">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem("zonehot.settings.v1");
+        var theme = raw ? (JSON.parse(raw).theme || "light") : "light";
+        document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+      } catch (error) {
+        document.documentElement.dataset.theme = "light";
+      }
+    })();
+  </script>
+  <link rel="icon" type="image/png" href="../assets/img/logo.png">
+  <link rel="stylesheet" href="../assets/css/base.css?v=1160">
+  <link rel="stylesheet" href="../assets/css/search.css?v=1160">
+</head>
+<body>
+  <nav class="mainnav" aria-label="主导航">
+    <a class="brand" href="../" aria-label="返回首页">
+      <img class="brand-logo" src="../assets/img/logo.png" alt="" aria-hidden="true">
+      <span class="brand-text">零号热搜<span class="brand-en">ZoneHot</span></span>
+    </a>
+
+    <div class="mainnav-links">
+      <a class="mainnav-link" href="../">首页</a>
+      <a class="mainnav-link" href="./" aria-current="page">搜索</a>
+    </div>
+
+    <a class="settings-btn" href="../settings/" aria-label="打开设置页">设置</a>
+  </nav>
+
+  <main class="search-page">
+    <h1 class="search-title">搜索热搜</h1>
+    <p class="search-desc">当前仅支持搜索最新一轮综合榜，输入至少 2 个字开始。</p>
+
+    <form class="search-form" id="searchForm" role="search">
+      <input id="searchInput" class="search-input" type="search" autocomplete="off"
+        placeholder="搜索热搜事件…" aria-label="搜索热搜事件" autofocus>
+      <button class="search-clear" type="button" id="searchClear">清空</button>
+    </form>
+    <p class="search-hint">Enter 搜索 · Esc 清空</p>
+
+    <section id="suggestions" aria-label="大家都在搜">
+      <h2 class="search-section-title">大家都在搜</h2>
+      <div class="chip-row" id="suggestionList"></div>
+    </section>
+
+    <section id="history" hidden aria-label="搜索历史">
+      <h2 class="search-section-title">搜索历史</h2>
+      <div class="history-row" id="historyList"></div>
+      <div class="history-actions">
+        <button class="link-button" type="button" id="historyClear">清空历史</button>
+      </div>
+    </section>
+
+    <section id="results" aria-live="polite"></section>
+    <p class="search-status" id="searchStatus" hidden></p>
+  </main>
+
+  <footer class="site-footer">
+    <p class="footer-note">当前搜索只覆盖最新一轮综合榜 · 历史搜索即将上线</p>
+    <p class="footer-copy">零号科技 ©️2026 | <span data-app-version>v1.1.6</span></p>
+  </footer>
+
+  <script type="module" src="../assets/js/search.js?v=1160"></script>
+</body>
+</html>
