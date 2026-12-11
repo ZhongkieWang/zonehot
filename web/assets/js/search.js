@@ -1,12 +1,12 @@
-/**
+﻿/**
  * 零号热搜（ZoneHot）· 搜索页
  *
  * 只过滤当前最新一轮综合榜，不新增搜索接口。
  * 优先使用首页写入的榜单缓存，缓存不存在时请求一次已有的 /api/board。
  */
 
-import { api, applyTheme, applyVersion, loadSettings, readCache } from "./shared.js?v=1160";
-import { computeLifecycle } from "./lifecycle.js?v=1160";
+import { api, applyTheme, applyVersion, loadSettings, readCache } from "./shared.js?v=1170";
+import { computeLifecycle } from "./lifecycle.js?v=1170";
 
 const HISTORY_KEY = "zonehot.search.history.v1";
 const MAX_RESULTS = 50;
@@ -261,3 +261,4 @@ async function init() {
 }
 
 init();
+

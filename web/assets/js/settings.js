@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 零号热搜（ZoneHot）· 设置页逻辑
  *
  * 负责三件事：读取/保存偏好、应用主题、左侧标签与右侧面板联动。
@@ -6,7 +6,7 @@
  * 偏好存 localStorage（键 zonehot.settings.v1），首页读取同一份数据。
  */
 
-import { loadSettings, persistSettings, applyTheme, applyVersion } from "./shared.js?v=1160";
+import { loadSettings, persistSettings, applyTheme, applyVersion } from "./shared.js?v=1170";
 
 let settings = loadSettings();
 let tabs = [];
@@ -149,3 +149,4 @@ if (document.readyState === "loading") {
 } else {
   init();
 }
+

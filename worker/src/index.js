@@ -60,7 +60,7 @@ export default {
         case "/api/trend":
           return ok(await handleTrend(url, env), cors);
         default:
-          return fail(cors, 404, "not_found", `未知路径：${url.pathname}`);
+          return fail(cors, 404, "not_found", "未知路径");
       }
     } catch (err) {
       if (err instanceof HttpError) {
@@ -82,7 +82,7 @@ function ok(data, cors) {
     headers: {
       ...cors,
       "content-type": JSON_TYPE,
-      // 数据每 2 小时才更新一次，120 秒缓存足够，也能挡住异常高频刷新
+      // 数据每小时更新一次，120 秒缓存足够，也能挡住异常高频刷新
       "cache-control": `public, max-age=${CACHE_SECONDS}`,
     },
   });
@@ -106,6 +106,9 @@ function corsHeaders(request, env) {
     "access-control-allow-methods": "GET,OPTIONS",
     "access-control-allow-headers": "Content-Type",
     "access-control-max-age": "86400",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "referrer-policy": "no-referrer",
     vary: "Origin",
   };
 
@@ -284,7 +287,7 @@ async function handleBoard(url, env) {
   const platform = url.searchParams.get("platform") || "combined";
 
   const batch = await resolveBatch(env, date, batchParam);
-  if (!batch) throw new HttpError(404, "batch_not_found", `没有找到 ${date} 的批次数据`);
+  if (!batch) throw new HttpError(404, "batch_not_found", "没有找到该日期的批次数据");
 
   const { rows: platforms, map: platformMap } = await loadPlatforms(env);
   const base = {
@@ -305,7 +308,7 @@ async function handleBoard(url, env) {
     return { ...base, ...(await boardAll(env, batch, platforms)) };
   }
   if (!platformMap.has(platform)) {
-    throw badRequest("unknown_platform", `未知平台：${platform}（可用 combined / all / 平台 code）`);
+    throw badRequest("unknown_platform", "未知平台（可用 combined / all / 平台 code）");
   }
   return { ...base, ...(await boardPlatform(env, batch, platform, platformMap)) };
 }
@@ -600,7 +603,7 @@ async function handleTrend(url, env) {
 async function trendByItem(env, platformCode, title, titleNorm, days) {
   const { map } = await loadPlatforms(env);
   if (!map.has(platformCode)) {
-    throw badRequest("unknown_platform", `未知平台：${platformCode}`);
+    throw badRequest("unknown_platform", "未知平台");
   }
 
   const cleanTitle = String(title).trim();
@@ -639,7 +642,6 @@ async function trendByItem(env, platformCode, title, titleNorm, days) {
 
   return {
     platform: platformCode,
-    title: cleanTitle,
     days,
     points: [...byBatch.values()].map((row) => ({
       round_key: row.round_key,
@@ -656,7 +658,7 @@ async function trendByItem(env, platformCode, title, titleNorm, days) {
 function serviceInfo() {
   return {
     service: "zonehot-api",
-    version: "v1.1.0",
+    version: "v1.1.7",
     note: "只读接口；数据来自 Cloudflare D1，默认每小时更新一轮",
     endpoints: [
       "/api/dates?from=YYMMDD&to=YYMMDD",

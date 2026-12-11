@@ -6,7 +6,7 @@
  */
 
 export const API_BASE = "https://api.zonehot.top";
-export const APP_VERSION = "v1.1.6";
+export const APP_VERSION = "v1.1.7";
 
 const RETRY_TIMES = 2;
 const RETRY_DELAY_MS = 2000;

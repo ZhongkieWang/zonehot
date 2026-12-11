@@ -6,21 +6,11 @@
   <title>设置 - 零号热搜</title>
   <meta name="description" content="零号热搜 ZoneHot 设置：曲线样式、默认指标、主题色与关于我们。">
   <meta name="theme-color" content="#ffffff">
-  <script>
-    // 主题要在样式生效前决定，避免刷新时闪白
-    (function () {
-      try {
-        var raw = localStorage.getItem("zonehot.settings.v1");
-        var theme = raw ? (JSON.parse(raw).theme || "light") : "light";
-        document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
-      } catch (error) {
-        document.documentElement.dataset.theme = "light";
-      }
-    })();
-  </script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.zonehot.top; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="icon" type="image/png" href="../assets/img/logo.png">
-  <link rel="stylesheet" href="../assets/css/base.css?v=1160">
-  <link rel="stylesheet" href="../assets/css/settings.css?v=1160">
+  <script src="../assets/js/theme-init.js?v=1170"></script>
+  <link rel="stylesheet" href="../assets/css/base.css?v=1170">
+  <link rel="stylesheet" href="../assets/css/settings.css?v=1170">
 </head>
 <body class="settings-page">
   <div class="settings-shell">
@@ -28,7 +18,7 @@
       <a class="settings-back" href="../index.html">← 返回首页</a>
       <h1 class="settings-nav-title">
         设置 - 零号热搜
-        <span data-app-version>v1.1.6</span>
+        <span data-app-version>v1.1.7</span>
       </h1>
       <nav class="settings-nav-list" role="tablist" aria-label="设置分类" aria-orientation="vertical">
         <button type="button" class="settings-nav-item is-active" id="tab-basic" role="tab"
@@ -125,6 +115,6 @@
     </main>
   </div>
 
-  <script type="module" src="../assets/js/settings.js?v=1160"></script>
+  <script type="module" src="../assets/js/settings.js?v=1170"></script>
 </body>
 </html>

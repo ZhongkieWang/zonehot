@@ -22,7 +22,7 @@ import {
   readCache,
   writeCache,
   pruneCache,
-} from "./shared.js?v=1160";
+} from "./shared.js?v=1170";
 import {
   TREND_RANGES,
   aggregatePoints,
@@ -30,7 +30,7 @@ import {
   rangeLabel,
   computeLifecycle,
   normalizeRange,
-} from "./lifecycle.js?v=1160";
+} from "./lifecycle.js?v=1170";
 
 const TREND_DAYS_KEY = "zonehot.trend.days.v1";
 
@@ -175,6 +175,12 @@ export function esc(value) {
   })[char]);
 }
 
+/** 只允许整数进入 HTML；非法值显示破折号，避免字符串注入 */
+export function numText(value) {
+  const number = Number(value);
+  return Number.isFinite(number) ? String(Math.trunc(number)) : "—";
+}
+
 export function safeUrl(value) {
   const text = String(value ?? "").trim();
   if (!text) return "";
@@ -240,11 +246,15 @@ export function renderChange(change) {
   if (change === null || change === undefined) {
     return '<span class="change is-new" title="上一轮未上榜">新</span>';
   }
-  if (change > 0) {
-    return `<span class="change is-up" title="较上一轮上升 ${change} 位"><i class="change-arrow" aria-hidden="true"></i>${change}</span>`;
+  const value = Number(change);
+  if (!Number.isFinite(value)) {
+    return '<span class="change is-new" title="上一轮未上榜">新</span>';
   }
-  if (change < 0) {
-    return `<span class="change is-down" title="较上一轮下降 ${-change} 位"><i class="change-arrow" aria-hidden="true"></i>${-change}</span>`;
+  if (value > 0) {
+    return `<span class="change is-up" title="较上一轮上升 ${value} 位"><i class="change-arrow" aria-hidden="true"></i>${value}</span>`;
+  }
+  if (value < 0) {
+    return `<span class="change is-down" title="较上一轮下降 ${-value} 位"><i class="change-arrow" aria-hidden="true"></i>${-value}</span>`;
   }
   return '<span class="change is-flat" title="与上一轮排名相同"><i class="change-dash" aria-hidden="true"></i>持平</span>';
 }
@@ -382,11 +392,12 @@ async function boot() {
   enableDrag(ui.modal, ui.modalCard);
   enableDrag(ui.itemModal, ui.itemCard);
 
-  // 从搜索页跳转：直接打开对应事件的趋势弹窗
+  // 从搜索页跳转：仅接受合法事件标识，避免把任意 URL 参数带进接口/页面
   const params = new URLSearchParams(location.search);
-  const eventKey = params.get("event_key");
-  if (eventKey) {
-    openEvent(params.get("event_id") || "", eventKey);
+  const eventKey = params.get("event_key") || "";
+  const eventId = params.get("event_id") || "";
+  if (/^[a-f0-9]{8,64}$/i.test(eventKey)) {
+    openEvent(/^\d{1,12}$/.test(eventId) ? eventId : "", eventKey);
     try {
       history.replaceState(null, "", location.pathname + location.hash);
     } catch {
@@ -572,13 +583,13 @@ function bindEvents() {
       if (!document.hidden) pollForUpdates();
     });
   }
-  bindFilters();
+  bindTools();
   bindSwipeNavigation();
 }
 
-/** 手机端「筛选」：把日期 / 轮次控件收进浮层，保证两条横条不超过 96px */
-function bindFilters() {
-  const toggle = document.getElementById("filtersToggle");
+/** 手机端「日期与轮次」：把工具栏收进浮层，保证两条横条不超过 96px */
+function bindTools() {
+  const toggle = document.getElementById("toolsToggle");
   const bar = document.getElementById("filterBar");
   if (!toggle || !bar) return;
   toggle.addEventListener("click", (event) => {
@@ -594,7 +605,7 @@ function bindFilters() {
   });
   document.addEventListener("click", (event) => {
     if (!bar.classList.contains("is-open")) return;
-    if (event.target.closest("#filterBar") || event.target.closest("#filtersToggle")) return;
+    if (event.target.closest("#filterBar") || event.target.closest("#toolsToggle")) return;
     bar.classList.remove("is-open");
     toggle.setAttribute("aria-expanded", "false");
   });
@@ -743,7 +754,7 @@ function renderRoundPanel() {
 
   ui.roundHours.innerHTML = hours.length
     ? hours.map((entry) => `<button type="button" class="round-opt${entry.key === currentKey ? " is-active" : ""}"
-        data-round="${esc(entry.key)}" role="option" aria-selected="${entry.key === currentKey}">${roundLabel(entry.key)}</button>`).join("")
+        data-round="${esc(entry.key)}" role="option" aria-selected="${entry.key === currentKey}">${esc(roundLabel(entry.key))}</button>`).join("")
     : '<span class="settings-item-desc" style="padding:8px 10px;">该时段暂无数据</span>';
 
   const selectedKey = state.batch !== "latest" ? state.batch : currentKey;
@@ -1035,13 +1046,14 @@ function renderCombined(items) {
 }
 
 function combinedRow(item) {
+  const rank = numText(item.rank);
   const badges = (item.badges || [])
-    .map((badge) => `<span class="badge">${esc(badge.name)}#${badge.rank}</span>`)
+    .map((badge) => `<span class="badge">${esc(badge.name)}#${numText(badge.rank)}</span>`)
     .join("");
   return `<li class="rank-row" role="button" tabindex="0"
       data-event-id="${esc(item.event_id)}" data-event-key="${esc(item.event_key)}"
-      aria-label="${esc(item.title)}，第 ${item.rank} 名，点击查看趋势">
-    <span class="rank-num${rankClass(item.rank)}">${item.rank}</span>
+      aria-label="${esc(item.title)}，第 ${rank} 名，点击查看趋势">
+    <span class="rank-num${rankClass(item.rank)}">${rank}</span>
     <div class="rank-main">
       <p class="rank-title">${esc(item.title)}</p>
       <div class="rank-meta">${badges}<span class="score">综合分 <b>${fmtScore(item.score)}</b></span></div>
@@ -1063,10 +1075,11 @@ function renderPlatform(items, platformCode) {
  */
 function platformRow(item, index) {
   const hot = fmtHot(item.hot_value);
+  const rank = numText(item.rank);
   return `<li class="rank-row is-static is-clickable" role="button" tabindex="0"
       data-item-index="${index}"
-      aria-label="${esc(item.title)}，第 ${item.rank} 名，点击查看详情">
-    <span class="rank-num${rankClass(item.rank)}">${item.rank}</span>
+      aria-label="${esc(item.title)}，第 ${rank} 名，点击查看详情">
+    <span class="rank-num${rankClass(item.rank)}">${rank}</span>
     <div class="rank-main"><p class="rank-title">${esc(item.title)}</p></div>
     <span class="hot${hot ? "" : " is-empty"}">${esc(hot || "—")}</span>
     ${renderChange(item.change)}
@@ -1108,7 +1121,7 @@ function miniRow(item) {
     : `<span class="mini-title" title="${esc(item.title)}">${esc(item.title)}</span>`;
   const hot = fmtHot(item.hot_value);
   return `<li class="mini-row">
-    <span class="mini-rank${rankClass(item.rank)}">${item.rank}</span>
+    <span class="mini-rank${rankClass(item.rank)}">${numText(item.rank)}</span>
     ${title}
     <span class="mini-hot">${esc(hot)}</span>
   </li>`;
@@ -1191,11 +1204,11 @@ function renderItemModal() {
 
   ui.itemBody.innerHTML = `
     <h2 class="modal-title" id="itemTitle" data-drag-handle>${esc(item.title)}</h2>
-    <p class="modal-meta">${esc(platformName(itemCtx.platform))} 热榜 · 第 ${item.rank} 名</p>
+    <p class="modal-meta">${esc(platformName(itemCtx.platform))} 热榜 · 第 ${numText(item.rank)} 名</p>
     <div class="item-stats">
       <div class="item-stat">
         <span class="item-stat-label">平台内排名</span>
-        <strong class="item-stat-value">#${item.rank}</strong>
+        <strong class="item-stat-value">#${numText(item.rank)}</strong>
       </div>
       <div class="item-stat">
         <span class="item-stat-label">热度值</span>
@@ -1403,7 +1416,7 @@ function renderModal() {
   const dimensions = ["combined", ...dimensionCodes];
 
   const chips = members
-    .map((member) => `<span class="chip"><b>${esc(platformName(member.platform))}</b>#${member.rank}</span>`)
+    .map((member) => `<span class="chip"><b>${esc(platformName(member.platform))}</b>#${numText(member.rank)}</span>`)
     .join("");
 
   const links = members
@@ -1620,3 +1633,4 @@ function loadScript(source) {
 if (typeof document !== "undefined") {
   boot();
 }
+

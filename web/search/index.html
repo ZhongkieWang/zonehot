@@ -6,20 +6,11 @@
   <title>搜索 - 零号热搜</title>
   <meta name="description" content="零号热搜 ZoneHot：在当前一轮综合榜中搜索热搜事件。">
   <meta name="theme-color" content="#ffffff">
-  <script>
-    (function () {
-      try {
-        var raw = localStorage.getItem("zonehot.settings.v1");
-        var theme = raw ? (JSON.parse(raw).theme || "light") : "light";
-        document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
-      } catch (error) {
-        document.documentElement.dataset.theme = "light";
-      }
-    })();
-  </script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.zonehot.top; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="icon" type="image/png" href="../assets/img/logo.png">
-  <link rel="stylesheet" href="../assets/css/base.css?v=1160">
-  <link rel="stylesheet" href="../assets/css/search.css?v=1160">
+  <script src="../assets/js/theme-init.js?v=1170"></script>
+  <link rel="stylesheet" href="../assets/css/base.css?v=1170">
+  <link rel="stylesheet" href="../assets/css/search.css?v=1170">
 </head>
 <body>
   <nav class="mainnav" aria-label="主导航">
@@ -47,6 +38,7 @@
   <main class="search-page">
     <h1 class="search-title">搜索热搜</h1>
     <p class="search-desc">当前仅支持搜索最新一轮综合榜，输入至少 2 个字开始。</p>
+    <p class="search-notice" role="note">当前搜索功能正在优化升级中，部分内容可能无法搜索，敬请谅解。</p>
 
     <form class="search-form" id="searchForm" role="search">
       <input id="searchInput" class="search-input" type="search" autocomplete="off"
@@ -74,9 +66,9 @@
 
   <footer class="site-footer">
     <p class="footer-note">当前搜索只覆盖最新一轮综合榜 · 历史搜索即将上线</p>
-    <p class="footer-copy">零号科技 ©️2026 | <span data-app-version>v1.1.6</span></p>
+    <p class="footer-copy">零号科技 ©️2026 | <span data-app-version>v1.1.7</span></p>
   </footer>
 
-  <script type="module" src="../assets/js/search.js?v=1160"></script>
+  <script type="module" src="../assets/js/search.js?v=1170"></script>
 </body>
 </html>

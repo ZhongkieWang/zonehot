@@ -21,6 +21,23 @@
   color: var(--muted);
 }
 
+.search-notice {
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 1px solid #f0c36d;
+  border-radius: 10px;
+  background: #fff8e6;
+  color: #8a5a00;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+[data-theme="dark"] .search-notice {
+  border-color: #6b5320;
+  background: #2e2717;
+  color: #f0c36d;
+}
+
 .search-form {
   display: flex;
   gap: 10px;

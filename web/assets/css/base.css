@@ -117,14 +117,14 @@ button { font: inherit; color: inherit; }
 }
 
 .topbar-inner {
-  max-width: var(--page-max);
+  max-width: none;
   margin: 0 auto;
   min-height: 44px;
   padding: 5px 20px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
+  justify-content: flex-end;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -161,8 +161,8 @@ button { font: inherit; color: inherit; }
 .controls {
   display: flex;
   align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
+  gap: 12px;
+  flex-wrap: nowrap;
 }
 
 .control {
@@ -263,26 +263,31 @@ button { font: inherit; color: inherit; }
   display: flex;
   align-items: center;
   gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface);
 }
 
 .mainnav-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 6px 16px;
   border-radius: 999px;
   font-size: 15px;
+  font-weight: 500;
   color: var(--muted);
   text-decoration: none;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.mainnav-link:hover { background: var(--surface); color: var(--text); }
+.mainnav-link:hover { color: var(--text); }
 
 .mainnav-link[aria-current="page"] {
-  color: var(--accent);
+  background: var(--card);
+  color: var(--text);
   font-weight: 600;
-  box-shadow: inset 0 -2px 0 currentColor;
+  box-shadow: var(--shadow-sm);
 }
 
 .nav-icon-svg {
@@ -299,10 +304,10 @@ button { font: inherit; color: inherit; }
   gap: 8px;
 }
 
-.filters-toggle {
-  display: inline-flex;
+.tools-toggle {
+  display: none;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
   border: 1px solid var(--line);
   background: var(--card);
   border-radius: 999px;
@@ -312,7 +317,7 @@ button { font: inherit; color: inherit; }
   cursor: pointer;
 }
 
-.filters-toggle:hover { border-color: var(--faint); color: var(--text); }
+.tools-toggle:hover { border-color: var(--faint); color: var(--text); }
 
 .settings-btn { gap: 5px; }
 
@@ -380,15 +385,22 @@ button { font: inherit; color: inherit; }
   }
   .mainnav .brand { gap: 0; }
   .mainnav .brand-text { display: none; }
-  .mainnav-links { justify-self: center; gap: 2px; }
+  .mainnav-links {
+    justify-self: center;
+    gap: 2px;
+    padding: 0;
+    background: transparent;
+  }
   .mainnav-link { padding: 6px; font-size: 0; gap: 0; }
   .mainnav-link .nav-label { display: none; }
   .mainnav-link.is-home { display: none; }
+  .mainnav-link[aria-current="page"] { background: transparent; box-shadow: none; color: var(--accent); }
   .nav-icon-svg { display: block; }
   .mainnav-actions { gap: 4px; }
   .mainnav-actions .btn-label { display: none; }
-  .filters-toggle,
+  .tools-toggle,
   .mainnav-actions .settings-btn {
+    display: inline-flex;
     width: 34px;
     height: 34px;
     padding: 0;
@@ -397,7 +409,7 @@ button { font: inherit; color: inherit; }
     background: transparent;
   }
 
-  /* 手机上把筛选控件收进浮层，保证导航 + 标签两条横条不超过 96px */
+  /* 手机上把日期 / 轮次控件收进浮层，保证导航 + 标签两条横条不超过 96px */
   .topbar {
     display: none;
     position: absolute;
@@ -417,7 +429,7 @@ button { font: inherit; color: inherit; }
   .brand-logo { width: 23px; height: 23px; }
   .brand-en { display: none; }
 
-  .controls { width: 100%; gap: 10px 12px; }
+  .controls { width: 100%; gap: 10px 12px; flex-wrap: wrap; }
 
   .control { flex: 0 0 auto; }
 
@@ -430,8 +442,6 @@ button { font: inherit; color: inherit; }
     overflow: hidden;
     text-overflow: ellipsis;
   }
-
-  .settings-btn { order: 4; padding: 5px 12px; font-size: 12px; }
 
   .site-footer { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
   .footer-note { line-height: 1.6; }
