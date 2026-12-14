@@ -33,6 +33,34 @@
     </div>
 
     <div class="mainnav-actions">
+      <header class="topbar" id="filterBar">
+        <div class="topbar-inner">
+          <div class="controls">
+            <label class="control">
+              <span class="control-label">日期</span>
+              <input id="datePicker" class="date-input" type="date" aria-label="选择日期">
+            </label>
+
+            <!-- 轮次：两栏级联选择 -->
+            <div class="control round-picker" id="roundWrap" hidden>
+              <span class="control-label">轮次</span>
+              <button type="button" class="round-trigger" id="roundTrigger"
+                aria-haspopup="listbox" aria-expanded="false">--:--</button>
+              <div class="round-panel" id="roundPanel" hidden>
+                <div class="round-col" id="roundPeriods" role="listbox" aria-label="选择时段"></div>
+                <div class="round-col round-col-hours" id="roundHours" role="listbox" aria-label="选择整点"></div>
+                <div class="round-foot">
+                  <span class="round-current" id="roundCurrent">--:--</span>
+                  <button type="button" class="round-close" id="roundClose">关闭</button>
+                </div>
+              </div>
+            </div>
+
+            <p class="update-time" id="updateTime">数据加载中…</p>
+          </div>
+        </div>
+      </header>
+
       <button type="button" class="tools-toggle" id="toolsToggle"
         aria-expanded="false" aria-controls="filterBar" aria-label="日期与轮次">
         <svg class="nav-icon-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
@@ -43,34 +71,6 @@
       </a>
     </div>
   </nav>
-
-  <header class="topbar" id="filterBar">
-    <div class="topbar-inner">
-      <div class="controls">
-        <label class="control">
-          <span class="control-label">日期</span>
-          <input id="datePicker" class="date-input" type="date" aria-label="选择日期">
-        </label>
-
-        <!-- 轮次：两栏级联选择 -->
-        <div class="control round-picker" id="roundWrap" hidden>
-          <span class="control-label">轮次</span>
-          <button type="button" class="round-trigger" id="roundTrigger"
-            aria-haspopup="listbox" aria-expanded="false">--:--</button>
-          <div class="round-panel" id="roundPanel" hidden>
-            <div class="round-col" id="roundPeriods" role="listbox" aria-label="选择时段"></div>
-            <div class="round-col round-col-hours" id="roundHours" role="listbox" aria-label="选择整点"></div>
-            <div class="round-foot">
-              <span class="round-current" id="roundCurrent">--:--</span>
-              <button type="button" class="round-close" id="roundClose">关闭</button>
-            </div>
-          </div>
-        </div>
-
-        <p class="update-time" id="updateTime">数据加载中…</p>
-      </div>
-    </div>
-  </header>
 
   <!-- 网络不佳、正在展示本地缓存时的提示条 -->
   <div class="cache-banner" id="cacheBanner" role="status" aria-live="polite" hidden>
